@@ -1,0 +1,11 @@
+{
+  "name": "flightphp-debug-architecture",
+  "private": true,
+  "description": "Generates ARCHITECTURE.docx for juksgraphic/flightphp-debug.",
+  "scripts": {
+    "build": "python3 extract.py && python3 diagrams.py && node build.js"
+  },
+  "dependencies": {
+    "docx": "9.5.1"
+  }
+}

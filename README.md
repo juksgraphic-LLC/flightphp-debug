@@ -342,6 +342,9 @@ Revert with `composer config --unset repositories.flightphp-debug` and `composer
 
 Modules, class dependencies and runtime flows are documented in [ARCHITECTURE.docx](ARCHITECTURE.docx).
 
+It is generated from the code: run `composer docs` (needs Python 3, Graphviz and Node.js). See
+[docs/architecture](docs/architecture/README.md).
+
 ## Changelog
 
 See [CHANGELOG](CHANGELOG.md).

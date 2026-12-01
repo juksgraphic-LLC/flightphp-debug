@@ -1,0 +1,19 @@
+digraph G {rankdir=TB; dpi=200; nodesep=0.3; ranksep=0.32; bgcolor="white";
+node [shape=box style="rounded,filled" fontname="Helvetica" fontsize=12 margin="0.2,0.08" fillcolor="#F7F8FA" color="#9AA5B1" width=4.6]; edge [color="#6B7785" arrowsize=0.7 fontname="Helvetica" fontsize=10];
+n0 [label=<<b>Flight</b> fires <i>flight.request.received</i>> color="#9AA5B1" fillcolor="#F7F8FA"];
+n1 [label=<Provider adds a response body callback> color="#1F3A5F" fillcolor="#E8EEF6"];
+n0 -> n1;
+n2 [label=<<b>QueryLogReader::capture()</b><br/><font point-size="10">snapshot before APM flushes the query log</font>> color="#1E7A55" fillcolor="#E6F4EE"];
+n1 -> n2;
+n3 [label=<<b>DebugBar::handle(body)</b>> color="#7A3E9D" fillcolor="#F3EAF8"];
+n2 -> n3;
+n4 [label=<<b>Eligibility::refusal()</b><br/><font point-size="10">method, headers, status, content type, body</font>> color="#7A3E9D" fillcolor="#F3EAF8"];
+n3 -> n4;
+n5 [label=<<b>SnapshotBuilder::build()</b><br/><font point-size="10">queries · request · Flight vars · issues (all redacted)</font>> color="#7A3E9D" fillcolor="#F3EAF8"];
+n4 -> n5;
+n6 [label=<<b>DebugBar::render()</b> → bar.phtml + bar.css + bar.js> color="#7A3E9D" fillcolor="#F3EAF8"];
+n5 -> n6;
+n7 [label=<<b>BarInjector::inject()</b> before &lt;/body&gt;> color="#7A3E9D" fillcolor="#F3EAF8"];
+n6 -> n7;
+x4 [label=<<b>htmx partial</b><br/><font point-size="10">compact() → X-JG-Debug header</font>> color="#7A3E9D" fillcolor="#F3EAF8" width=2.8]; {rank=same; n4; x4;} n4 -> x4 [label=" HTMX_PARTIAL" style=dashed];
+}

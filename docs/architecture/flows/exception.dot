@@ -1,0 +1,13 @@
+digraph G {rankdir=TB; dpi=200; nodesep=0.3; ranksep=0.32; bgcolor="white";
+node [shape=box style="rounded,filled" fontname="Helvetica" fontsize=12 margin="0.2,0.08" fillcolor="#F7F8FA" color="#9AA5B1" width=4.6]; edge [color="#6B7785" arrowsize=0.7 fontname="Helvetica" fontsize=10];
+n0 [label=<<b>Uncaught exception</b>> color="#9AA5B1" fillcolor="#F7F8FA"];
+n1 [label=<<b>Development</b>: ExceptionScreen::handle()<br/><font point-size="10">Production: Flight error → Debugger::log() → Flight 500</font>> color="#B23A3A" fillcolor="#FBE9E9"];
+n0 -> n1;
+n2 [label=<<b>ExceptionLogger::log()</b><br/><font point-size="10">inside RequestScrubber::run() (URL secrets masked)</font>> color="#B23A3A" fillcolor="#FBE9E9"];
+n1 -> n2;
+n3 [label=<<b>Tracy\Logger::logException()</b><br/><font point-size="10">writes exception--…--tracy.html (BlueScreen + scrubber)</font>> color="#5A5A5A" fillcolor="#F0F0F0"];
+n2 -> n3;
+n4 [label=<<b>ExceptionPage::renderFile()</b><br/><font point-size="10">ExceptionPresenter → exception.phtml → exception--….html</font>> color="#B23A3A" fillcolor="#FBE9E9"];
+n3 -> n4;
+x1 [label=<<b>Dev only</b><br/><font point-size="10">ExceptionPage::renderScreen() → 500 page</font>> color="#B23A3A" fillcolor="#FBE9E9" width=2.8]; {rank=same; n1; x1;} n1 -> x1 [label=" screen" style=dashed];
+}
