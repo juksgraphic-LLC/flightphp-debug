@@ -2,6 +2,13 @@
 
 All notable changes to `flightphp-debug` will be documented in this file.
 
+## v0.1.2 - 2026-12-01
+
+- Fatal errors (out of memory, parse errors) show the kit exception page instead of Tracy's BlueScreen
+  (`FatalErrorCatcher`, registered by `beforeEnable()` before Tracy's shutdown handler).
+- htmx requests that throw get the kit exception page, flagged by an `X-JG-Exception` header; the bar opens it in
+  a full-screen overlay. Tracy's bar no longer shows its BlueScreen for them.
+
 ## v0.1.1 - 2026-12-01
 
 - Architecture document (`ARCHITECTURE.docx`): modules, class dependencies, runtime flows.
