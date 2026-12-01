@@ -21,7 +21,7 @@ final class ThemeTest extends TestCase
     {
         $capsule = new Capsule();
         $capsule->addConnection(['driver' => 'sqlite', 'database' => ':memory:']);
-        $provider = new DebugServiceProvider(new DebugConfig(databasePanelId: 'jg-theme-db', requestPanelId: 'jg-theme-req', flightPanelId: 'jg-theme-fl'));
+        $provider = new DebugServiceProvider(new DebugConfig(exceptionPage: false, databasePanelId: 'jg-theme-db', requestPanelId: 'jg-theme-req', flightPanelId: 'jg-theme-fl'));
 
         $provider->register(new Engine(), $capsule->getConnection());
         $provider->register(new Engine(), $capsule->getConnection());

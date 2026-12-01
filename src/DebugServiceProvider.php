@@ -17,6 +17,11 @@ use Juksgraphic\FlightDebug\Database\QueryAnalyzer;
 use Juksgraphic\FlightDebug\Database\QueryFormatter;
 use Juksgraphic\FlightDebug\Database\QueryLogReader;
 use Juksgraphic\FlightDebug\Database\SqlHighlighter;
+use Juksgraphic\FlightDebug\Exception\ExceptionLogger;
+use Juksgraphic\FlightDebug\Exception\ExceptionPage;
+use Juksgraphic\FlightDebug\Exception\ExceptionPresenter;
+use Juksgraphic\FlightDebug\Exception\ExceptionScreen;
+use Juksgraphic\FlightDebug\Exception\RequestScrubber;
 use Juksgraphic\FlightDebug\Http\RequestReader;
 use Juksgraphic\FlightDebug\Http\ServerFilter;
 use Juksgraphic\FlightDebug\Tracy\DatabasePanel;
@@ -101,6 +106,35 @@ final class DebugServiceProvider
         $this->hookResponse($app, $queries, $debugBar);
         $this->protectTracy($keys, $redactor);
         self::registerAssets();
+
+        if ($this->config->exceptionPage) {
+            $page = new ExceptionPage(new ExceptionPresenter($redactor, $requestReader, $app, $this->config->basePath), $renderer);
+            $this->replaceExceptionDisplay($app, $page, new RequestScrubber($requestReader));
+        }
+    }
+
+    /**
+     * Kit exception page in logs and browser.
+     *
+     * Tracy still captures and logs everything: only the
+     * written file and the dev screen change.
+     *
+     * @param Engine          $app  Flight application
+     * @param ExceptionPage   $page Kit exception page
+     * @param RequestScrubber $urls Masks URL secrets for Tracy
+     * @return void
+     */
+    private function replaceExceptionDisplay(Engine $app, ExceptionPage $page, RequestScrubber $urls): void
+    {
+        $logger = new ExceptionLogger(Debugger::$logDirectory, Debugger::$email, Debugger::getBlueScreen(), $page, $urls);
+        // Same binding as Tracy's default logger
+        $logger->directory = &Debugger::$logDirectory;
+        $logger->email = &Debugger::$email;
+        Debugger::setLogger($logger);
+
+        // Uncaught exceptions must reach our handler, not Flight's
+        $app->set('flight.handle_errors', false);
+        (new ExceptionScreen($page, $urls))->install();
     }
 
     /**

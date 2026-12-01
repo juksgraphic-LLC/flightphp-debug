@@ -22,7 +22,7 @@ final class DebugServiceProviderTest extends TestCase
         $capsule->addConnection(['driver' => 'sqlite', 'database' => ':memory:']);
         $connection = $capsule->getConnection();
 
-        (new DebugServiceProvider(new DebugConfig(databasePanelId: 'jg-test-db')))
+        (new DebugServiceProvider(new DebugConfig(exceptionPage: false, databasePanelId: 'jg-test-db')))
             ->register(new Engine(), $connection);
 
         $panel = Debugger::getBar()->getPanel('jg-test-db');
@@ -42,6 +42,7 @@ final class DebugServiceProviderTest extends TestCase
         $app->set('config', ['database' => ['password' => 'db-pass-value'], 'jwt_secret' => 'jwt-value', 'name' => 'Kit']);
 
         (new DebugServiceProvider(new DebugConfig(
+            exceptionPage: false,
             databasePanelId: 'jg-db',
             requestPanelId: 'jg-request',
             flightPanelId: 'jg-flight',
@@ -67,7 +68,7 @@ final class DebugServiceProviderTest extends TestCase
         $capsule->addConnection(['driver' => 'sqlite', 'database' => ':memory:']);
         $connection = $capsule->getConnection();
 
-        (new DebugServiceProvider(new DebugConfig(databasePanelId: 'jg-test-render')))
+        (new DebugServiceProvider(new DebugConfig(exceptionPage: false, databasePanelId: 'jg-test-render')))
             ->register(new Engine(), $connection);
 
         $connection->select('select ? as password', ['ignored']);

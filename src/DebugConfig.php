@@ -37,6 +37,7 @@ final readonly class DebugConfig
      * @param bool     $injectBar          Inject the Alpine debug bar
      * @param string|null $basePath        Prefix stripped from file paths
      * @param string   $cspNonceKey        Flight var holding the CSP nonce
+     * @param bool     $exceptionPage      Kit page on screen and in logs
      */
     public function __construct(
         public float $slowQueryMs = 100.0,
@@ -48,6 +49,7 @@ final readonly class DebugConfig
         public bool $injectBar = true,
         public ?string $basePath = null,
         public string $cspNonceKey = 'csp_nonce',
+        public bool $exceptionPage = true,
     ) {
     }
 

@@ -1,0 +1,386 @@
+/*
+|--------------------------------------------------------------------------
+| juksgraphic/flight-debug — exception page
+|--------------------------------------------------------------------------
+| Standalone: the kit CSS is not loaded, so kit token values are
+| repeated here as defaults. Theme: data-theme on <html>.
+*/
+
+:root {
+	--x-bg: #fafafa;
+	--x-card: #ffffff;
+	--x-alt: #f5f5f5;
+	--x-text: #111111;
+	--x-strong: #000000;
+	--x-muted: #6b6b6b;
+	--x-outline: #e5e5e5;
+	--x-primary: #63921e;
+	--x-danger: #e5484d;
+	--x-warning: #f59e0b;
+	--x-code-bg: #f7f7f5;
+	--x-line-hl: rgba(229, 72, 77, .12);
+	--x-keyword: #63921e;
+	--x-var: #0369a1;
+	--x-comment: #9a9a9a;
+	--x-font: "Outfit", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	--x-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+	--x-bg: #0b0b0b;
+	--x-card: #121212;
+	--x-alt: #1a1a1a;
+	--x-text: #e1e1e1;
+	--x-strong: #ffffff;
+	--x-muted: #8f8f8f;
+	--x-outline: #272727;
+	--x-primary: #9fd249;
+	--x-code-bg: #161616;
+	--x-line-hl: rgba(229, 72, 77, .2);
+	--x-keyword: #9fd249;
+	--x-var: #7dd3fc;
+	--x-comment: #6b6b6b;
+	color-scheme: dark;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font: 400 14px/1.55 var(--x-font);
+	color: var(--x-text);
+	background: var(--x-bg);
+	-webkit-font-smoothing: antialiased;
+}
+
+a {
+	color: inherit;
+}
+
+code,
+pre {
+	font-family: var(--x-mono);
+}
+
+.jgx {
+	max-width: 1040px;
+	margin: 0 auto;
+	padding: 28px 20px 64px;
+}
+
+.jgx-muted { color: var(--x-muted); }
+.jgx-mono { font-family: var(--x-mono); font-size: 12.5px; }
+.jgx-small { font-size: 12px; }
+
+/* Top bar */
+.jgx-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.jgx-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	height: 28px;
+	padding: 0 12px;
+	border-radius: 999px;
+	font-size: 12.5px;
+	font-weight: 600;
+	color: #ffffff;
+	background: var(--x-danger);
+}
+
+.jgx-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 999px;
+	background: #ffffff;
+}
+
+.jgx-actions {
+	display: flex;
+	gap: 6px;
+	margin-left: auto;
+}
+
+.jgx-btn {
+	height: 30px;
+	padding: 0 12px;
+	border: 1px solid var(--x-outline);
+	border-radius: 8px;
+	font: 500 12.5px var(--x-font);
+	color: var(--x-strong);
+	background: var(--x-card);
+	cursor: pointer;
+}
+
+.jgx-btn:hover {
+	background: var(--x-alt);
+}
+
+/* Cards */
+.jgx-card {
+	display: block;
+	margin-bottom: 16px;
+	padding: 20px;
+	border: 1px solid var(--x-outline);
+	border-radius: 14px;
+	background: var(--x-card);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+
+.jgx-exception {
+	border-top: 3px solid var(--x-danger);
+}
+
+.jgx-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+
+.jgx-badge {
+	display: inline-flex;
+	align-items: center;
+	height: 24px;
+	padding: 0 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--x-danger);
+	background: color-mix(in srgb, var(--x-danger) 14%, transparent);
+}
+
+.jgx-badge--muted {
+	color: var(--x-muted);
+	background: var(--x-alt);
+}
+
+.jgx-message {
+	margin: 0 0 10px;
+	font-size: 22px;
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--x-strong);
+	word-break: break-word;
+}
+
+.jgx-message--small {
+	font-size: 17px;
+}
+
+.jgx-loc {
+	display: inline-block;
+	font: 12.5px var(--x-mono);
+	color: var(--x-muted);
+	text-decoration: none;
+	word-break: break-all;
+}
+
+a.jgx-loc:hover {
+	color: var(--x-primary);
+	text-decoration: underline;
+}
+
+.jgx-title {
+	margin: 22px 0 10px;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--x-strong);
+}
+
+.jgx-title--section {
+	margin-top: 28px;
+}
+
+/* Source excerpts (Tracy highlighter HTML) */
+.jgx-source {
+	margin-top: 12px;
+	overflow: auto;
+	border: 1px solid var(--x-outline);
+	border-radius: 10px;
+	background: var(--x-code-bg);
+}
+
+.jgx-source pre {
+	margin: 0;
+	padding: 10px 0;
+	font-size: 12.5px;
+	line-height: 1.65;
+}
+
+.jgx-source pre > div {
+	min-width: fit-content;
+}
+
+.jgx-source code {
+	display: block;
+	white-space: pre;
+}
+
+.jgx-source .tracy-line {
+	display: inline-block;
+	min-width: 3.5em;
+	padding: 0 10px;
+	color: var(--x-muted);
+	user-select: none;
+}
+
+/* inline-block: Tracy follows the span with "\n", block would add a blank line */
+.jgx-source .tracy-line-highlight {
+	display: inline-block;
+	min-width: 100%;
+	padding-left: 10px;
+	color: var(--x-strong);
+	background: var(--x-line-hl);
+	box-shadow: inset 3px 0 0 var(--x-danger);
+}
+
+.jgx-source .tracy-column-highlight {
+	text-decoration: underline wavy var(--x-danger);
+}
+
+.jgx-source .tracy-code-keyword { color: var(--x-keyword); font-weight: 600; }
+.jgx-source .tracy-code-var { color: var(--x-var); }
+.jgx-source .tracy-code-comment { color: var(--x-comment); font-style: italic; }
+
+/* Call stack */
+.jgx-frames {
+	border: 1px solid var(--x-outline);
+	border-radius: 10px;
+	overflow: hidden;
+}
+
+.jgx-frame {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 4px 16px;
+	padding: 9px 14px;
+	border-bottom: 1px solid var(--x-outline);
+	font-size: 13px;
+}
+
+.jgx-frames > :last-child,
+.jgx-frames > :last-child .jgx-frame:last-child {
+	border-bottom: 0;
+}
+
+.jgx-frame code {
+	font-size: 12.5px;
+	color: var(--x-strong);
+	word-break: break-all;
+}
+
+summary.jgx-frame {
+	cursor: pointer;
+	list-style: none;
+}
+
+summary.jgx-frame::-webkit-details-marker {
+	display: none;
+}
+
+summary.jgx-frame:hover {
+	background: var(--x-alt);
+}
+
+.jgx-frame-details[open] > summary.jgx-frame {
+	background: var(--x-alt);
+}
+
+.jgx-frame-details > .jgx-source {
+	margin: 0;
+	border: 0;
+	border-bottom: 1px solid var(--x-outline);
+	border-radius: 0;
+}
+
+.jgx-frame--vendor code {
+	color: var(--x-muted);
+}
+
+.jgx-vendor > summary {
+	padding: 8px 14px;
+	border-bottom: 1px solid var(--x-outline);
+	font-size: 12.5px;
+	color: var(--x-muted);
+	background: var(--x-alt);
+	cursor: pointer;
+}
+
+/* Caused by */
+.jgx-cause > summary {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-bottom: 10px;
+	color: var(--x-muted);
+	cursor: pointer;
+}
+
+.jgx-cause .jgx-exception {
+	border-top-color: var(--x-warning);
+}
+
+/* Context */
+.jgx-context .jgx-title {
+	margin-top: 0;
+}
+
+.jgx-kv {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 8px 24px;
+	margin: 0 0 12px;
+}
+
+.jgx-kv dt {
+	color: var(--x-muted);
+}
+
+.jgx-kv dd {
+	margin: 0;
+	word-break: break-all;
+}
+
+/* Tracy */
+.jgx-tracy-link {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	text-decoration: none;
+}
+
+.jgx-tracy-link:hover {
+	border-color: var(--x-primary);
+}
+
+.jgx-tracy > summary {
+	cursor: pointer;
+}
+
+.jgx-tracy iframe {
+	width: 100%;
+	height: 80vh;
+	margin-top: 14px;
+	border: 1px solid var(--x-outline);
+	border-radius: 10px;
+	background: #ffffff;
+}
+
+@media (max-width: 640px) {
+	.jgx-message { font-size: 18px; }
+	.jgx-kv { grid-template-columns: 1fr; gap: 2px; }
+	.jgx-kv dd { margin-bottom: 8px; }
+}

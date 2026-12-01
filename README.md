@@ -74,6 +74,52 @@ Hidden by default. The **Tracy bar** preference sets a `jg_debug_tracy` cookie a
 `DebugServiceProvider::beforeEnable()` reads it before `Debugger::enable()`.
 Use it for Tracy-only features such as inspecting `bdump()` output.
 
+## Exception page
+
+Uncaught exceptions get a kit-styled page (Next.js error-overlay style), **on screen in development and in the log
+files**. Tracy still captures and logs everything.
+
+| Where | What you get |
+|---|---|
+| `app/log/exception--…--{hash}.html` | Kit page. Same name as before, so the `exception.log` line still links to it |
+| `app/log/exception--…--{hash}--tracy.html` (+ `.md`) | Tracy's full BlueScreen, linked from the kit page |
+| Browser (dev, HTML request) | Kit page, HTTP 500, with Tracy's BlueScreen in a collapsible sandboxed iframe |
+| htmx fragment, AJAX, CLI | Tracy's default behavior (CLI still writes the kit file) |
+
+What the page shows:
+
+- class, message and code;
+- `file:line` with an editor link, and the highlighted source excerpt;
+- the call stack, with `vendor/` frames grouped and collapsed, and source for app frames;
+- the previous exceptions ("Caused by");
+- request context (method, URL, route) or the CLI command.
+
+Values are redacted, and environment variables are never shown. It works in light and dark, with Copy and theme
+buttons. It is self-contained (inline CSS/JS, no Alpine, no CDN), because log files are opened straight from disk.
+
+How it works:
+
+- `ExceptionLogger` extends `Tracy\Logger` (official `Debugger::setLogger()`) and overrides `logException()`.
+  It writes Tracy's file first, then the kit page. If the kit page fails, it copies Tracy's file:
+  an exception is never left unlogged.
+- `ExceptionScreen` is the uncaught exception handler (installed after Tracy; `flight.handle_errors` is set to
+  `false`). Any failure falls back to `Debugger::exceptionHandler()`.
+- `RequestScrubber`: Tracy masks sensitive **keys**, not URLs. While Tracy writes or renders, `REQUEST_URI`,
+  `QUERY_STRING` and `HTTP_REFERER` are swapped with their redacted version, then restored. `?token=…` no longer
+  appears in Tracy's BlueScreen, its file or the `exception.log` line.
+- In development, Tracy alone only *displays* browser exceptions. With the package they are also logged, so each
+  error seen in the browser has its file in `app/log/`.
+
+Disable with `new DebugConfig(exceptionPage: false)`.
+
+Limits:
+
+- Fatal errors (out of memory, parse errors) go through Tracy's shutdown handler and keep the Tracy BlueScreen on
+  screen. Their log file still uses the kit page.
+- Exception **messages** are shown as is: a message built with a secret (for example a SQL error with values) is not
+  redacted, in this page or in Tracy.
+- Dev only: in production the package is not installed, and Tracy's default logger is used.
+
 ## Redacted Tracy panels
 
 They replace three `flightphp/tracy-extensions` panels and harden Tracy itself.
@@ -177,6 +223,7 @@ After editing the theme, hard-refresh, or keep "Disable cache" on in DevTools.
 | `injectBar` | `true` | Inject the JG debug bar |
 | `basePath` | `null` | Prefix stripped from file paths in Issues (`PROJECT_ROOT` in the kit) |
 | `cspNonceKey` | `csp_nonce` | Flight variable holding the CSP nonce for inline assets |
+| `exceptionPage` | `true` | Kit exception page on screen and in log files |
 
 A key is masked when its whole name, or one of its `_` / `-` segments, matches a sensitive key.
 For example, `password_hash`, `remember_token`, `JWT_SECRET` and `X-Api-Key` are masked.
