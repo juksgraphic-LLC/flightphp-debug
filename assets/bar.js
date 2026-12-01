@@ -271,6 +271,87 @@
 		});
 	}
 
+	/*
+	| Kit exception page for htmx requests. The server flags it with
+	| "X-JG-Exception"; htmx would drop the 500 response (or Tracy's bar
+	| would show its BlueScreen), so it opens in a full-screen overlay.
+	| Mounted under <html>: survives hx-boost body swaps.
+	*/
+	const EXCEPTION_HEADER = 'X-JG-Exception';
+	const OVERLAY_ID = 'jg-debug-exception';
+
+	function closeException() {
+		const overlay = document.getElementById(OVERLAY_ID);
+		if (overlay) {
+			const frame = overlay.querySelector('iframe');
+			if (frame && frame.dataset.url) {
+				URL.revokeObjectURL(frame.dataset.url);
+			}
+			overlay.remove();
+		}
+	}
+
+	function showException(html, path) {
+		closeException();
+
+		const theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+		const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+
+		const overlay = document.createElement('div');
+		overlay.id = OVERLAY_ID;
+		overlay.setAttribute('role', 'dialog');
+		overlay.setAttribute('aria-label', 'Unhandled exception');
+
+		const bar = document.createElement('div');
+		bar.className = 'jg-exception-bar';
+		const label = document.createElement('span');
+		label.textContent = 'htmx request failed · ' + (path || '');
+		const close = document.createElement('button');
+		close.type = 'button';
+		close.textContent = 'Close (Esc)';
+		close.addEventListener('click', closeException);
+		bar.append(label, close);
+
+		// Sandboxed: the page runs its own scripts, without our origin
+		const frame = document.createElement('iframe');
+		frame.title = 'Exception';
+		frame.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+		frame.dataset.url = url;
+		frame.src = url + '#theme=' + theme;
+
+		overlay.append(bar, frame);
+		document.documentElement.appendChild(overlay);
+		close.focus();
+	}
+
+	function bindExceptions() {
+		if (window.__jgDebugExceptions) {
+			return;
+		}
+		window.__jgDebugExceptions = true;
+
+		// beforeSwap fires for error responses too, before htmx decides
+		document.addEventListener('htmx:beforeSwap', (event) => {
+			const detail = event.detail || {};
+			const xhr = detail.xhr;
+			if (!xhr || !xhr.getResponseHeader(EXCEPTION_HEADER)) {
+				return;
+			}
+			detail.shouldSwap = false;
+			detail.isError = false;
+			const config = detail.requestConfig || {};
+			showException(xhr.responseText, (config.verb || '').toUpperCase() + ' ' + (config.path || ''));
+		});
+
+		document.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape' && document.getElementById(OVERLAY_ID)) {
+				closeException();
+			}
+		});
+	}
+
+	bindExceptions();
+
 	function register(Alpine) {
 		if (!Alpine || Alpine.__jgDebugRegistered) {
 			return;

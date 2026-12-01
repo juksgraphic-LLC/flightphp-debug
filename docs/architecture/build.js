@@ -117,7 +117,8 @@ const ROLE = {
   ExceptionLogger: 'Extends `Tracy\\Logger`. Logs inside `RequestScrubber`, writes Tracy\'s file as `--tracy.html`, then the kit page.',
   ExceptionPage: '`renderFile()` for the log directory, `renderScreen()` for the browser. Inlines `exception.css/js`.',
   ExceptionPresenter: 'Turns a `Throwable` into view data: chain, frames with source, route, request. Everything redacted.',
-  ExceptionScreen: 'Development exception handler: logs, then shows the kit page. Falls back to Tracy for CLI, non-HTML and htmx fragments.',
+  ExceptionScreen: 'Development exception handler: logs, then shows the kit page (htmx requests too, flagged `X-JG-Exception`). Falls back to Tracy for CLI and plain AJAX.',
+  FatalErrorCatcher: 'Shutdown function registered before Tracy\'s: renders fatal errors on the kit page, then clears them so Tracy does not.',
   RequestScrubber: 'Temporarily swaps `REQUEST_URI`, `QUERY_STRING` and Referer for redacted values while Tracy writes.',
   LogDirectory: 'File whitelist: level files and exception files (strict regex). `resolve()` never concatenates user input.',
   ReverseLineReader: 'Reads the last N lines of a file backwards in 64 KB chunks.',
@@ -237,7 +238,7 @@ c.push(step('**Database**: one `QueryLogReader` (log enabled immediately), `Quer
 c.push(step('**Tracy panels**: `DatabasePanel`, `RequestPanel`, `FlightVarsPanel`, added to Tracy\'s bar under the tracy-extensions ids.'));
 c.push(step('**JG bar** (if `injectBar`): `DebugBar` with `Eligibility`, `BarInjector` and `SnapshotBuilder` (+ `ValueRenderer`, `IssueCollector`).'));
 c.push(step('**Hooks**: response body callback, BlueScreen scrubber and hidden keys, Tracy assets.'));
-c.push(step('**Exceptions** (if `exceptionPage`): `ExceptionPage` (+ `ExceptionPresenter`), `RequestScrubber`, `ExceptionLogger` set as Tracy\'s logger, `flight.handle_errors` set to false, `ExceptionScreen` installed as exception handler.'));
+c.push(step('**Exceptions** (if `exceptionPage`): `ExceptionPage` (+ `ExceptionPresenter`), `RequestScrubber`, `ExceptionLogger` set as Tracy\'s logger, `flight.handle_errors` set to false, `ExceptionScreen` installed as exception handler and attached to `FatalErrorCatcher` (registered earlier by `beforeEnable()`).'));
 c.push(H2('4.2 Hooks installed in Flight and Tracy'));
 c.push(table(['Hook', 'Installed on', 'Purpose', 'Mode'], [
   ['`flight.request.received` → `addResponseBodyCallback`', 'Flight', 'Snapshot the query log, then let `DebugBar` inject or add the header.', 'Dev'],
@@ -280,7 +281,8 @@ c.push(bullet('**Opt-out**: a response with the `X-JG-Debug-Skip` header is neve
 c.push(H2('6.3 Exceptions'));
 c.push(image('flow-exception.png', 5.6));
 c.push(caption('Figure 4. Exception handling and logging'));
-c.push(P('**Development.** `ExceptionScreen` logs the exception through `Debugger::log()`, which reaches `ExceptionLogger`, then renders the kit screen with links to both log files. For CLI, non-HTML requests and htmx fragments it falls back to Tracy\'s own handling.'));
+c.push(P('**Development.** `ExceptionScreen` logs the exception through `Debugger::log()`, which reaches `ExceptionLogger`, then renders the kit screen with links to both log files. htmx requests get the same page with an `X-JG-Exception` header; `bar.js` shows it in a full-screen overlay instead of swapping it. CLI and plain AJAX requests fall back to Tracy\'s own handling.'));
+c.push(P('**Fatal errors.** PHP never passes them to exception handlers, and Tracy renders them from its shutdown function. `FatalErrorCatcher` is registered by `beforeEnable()`, before `Debugger::enable()`, so its shutdown function runs first: it turns the error into an `ErrorException`, hands it to `ExceptionScreen`, then calls `error_clear_last()` so Tracy skips it.'));
 c.push(P('**Production.** Flight keeps handling errors (`flight.handle_errors`). The mapped `error` method logs through Tracy, then calls Flight\'s `_error()`, which sends a generic 500 page with no details.'));
 c.push(P('In both modes `ExceptionLogger` first writes Tracy\'s BlueScreen under a `--tracy.html` name (scrubbed), then the kit page under Tracy\'s original name, so `exception.log` links to the kit page.'));
 c.push(H2('6.4 Reading logs'));

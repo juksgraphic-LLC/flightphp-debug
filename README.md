@@ -94,7 +94,9 @@ files**. Tracy still captures and logs everything.
 | `app/log/exception--…--{hash}.html` | Kit page. Same name as before, so the `exception.log` line still links to it |
 | `app/log/exception--…--{hash}--tracy.html` (+ `.md`) | Tracy's full BlueScreen, linked from the kit page |
 | Browser (dev, HTML request) | Kit page, HTTP 500, with Tracy's BlueScreen in a collapsible sandboxed iframe |
-| htmx fragment, AJAX, CLI | Tracy's default behavior (CLI still writes the kit file) |
+| htmx request (boosted or fragment) | Kit page with an `X-JG-Exception` header, shown by the bar in a full-screen overlay (Esc closes it) |
+| Fatal error (out of memory, parse error) | Kit page too, when `beforeEnable()` ran before `Debugger::enable()` |
+| Plain AJAX, CLI | Tracy's default behavior (CLI still writes the kit file) |
 
 What the page shows:
 
@@ -113,7 +115,13 @@ How it works:
   It writes Tracy's file first, then the kit page. If the kit page fails, it copies Tracy's file:
   an exception is never left unlogged.
 - `ExceptionScreen` is the uncaught exception handler (installed after Tracy; `flight.handle_errors` is set to
-  `false`). Any failure falls back to `Debugger::exceptionHandler()`.
+  `false`). Any failure falls back to `Debugger::exceptionHandler()`. htmx requests are rendered too, even when
+  Tracy's bar adds `X-Tracy-Ajax` to them: otherwise Tracy would show its BlueScreen instead of the kit page.
+- `FatalErrorCatcher`: fatal errors never reach exception handlers, Tracy renders them from its shutdown function.
+  `beforeEnable()` registers a shutdown function **before** Tracy's, which renders the kit page and clears the error
+  so Tracy does not render it again. Without `beforeEnable()`, fatal errors keep Tracy's BlueScreen.
+- `bar.js` watches `htmx:beforeSwap`: a response flagged `X-JG-Exception` is not swapped, it opens in a sandboxed
+  overlay mounted under `<html>` (it survives hx-boost swaps).
 - `RequestScrubber`: Tracy masks sensitive **keys**, not URLs. While Tracy writes or renders, `REQUEST_URI`,
   `QUERY_STRING` and `HTTP_REFERER` are swapped with their redacted version, then restored. `?token=…` no longer
   appears in Tracy's BlueScreen, its file or the `exception.log` line.
@@ -124,8 +132,7 @@ Disable with `new DebugConfig(exceptionPage: false)`.
 
 Limits:
 
-- Fatal errors (out of memory, parse errors) go through Tracy's shutdown handler and keep the Tracy BlueScreen on
-  screen. Their log file still uses the kit page.
+- Plain AJAX requests (`X-Requested-With`, no `HX-Request`) keep Tracy's behavior: they may expect JSON.
 - Exception **messages** are shown as is: a message built with a secret (for example a SQL error with values) is not
   redacted, in this page or in Tracy.
 - In production (`protectLogs()`), only the log file uses the kit page. Visitors still get Flight's generic 500 page.
@@ -184,7 +191,7 @@ The package is required in **every environment**. What it activates depends on T
 ```php
 // 1. BEFORE Debugger::enable(): Tracy serves its assets inside enable()
 if (ENVIRONMENT === 'development' && class_exists(DebugServiceProvider::class)) {
-    DebugServiceProvider::beforeEnable(); // Tracy theme + htmx fix, Tracy bar hidden unless cookie
+    DebugServiceProvider::beforeEnable(); // Tracy theme + htmx fix, fatal errors, Tracy bar hidden unless cookie
 }
 
 Debugger::enable(/* ... */);

@@ -21,6 +21,7 @@ use Juksgraphic\FlightDebug\Exception\ExceptionLogger;
 use Juksgraphic\FlightDebug\Exception\ExceptionPage;
 use Juksgraphic\FlightDebug\Exception\ExceptionPresenter;
 use Juksgraphic\FlightDebug\Exception\ExceptionScreen;
+use Juksgraphic\FlightDebug\Exception\FatalErrorCatcher;
 use Juksgraphic\FlightDebug\Exception\RequestScrubber;
 use Juksgraphic\FlightDebug\Http\RequestReader;
 use Juksgraphic\FlightDebug\Http\ServerFilter;
@@ -57,11 +58,14 @@ final class DebugServiceProvider
      *
      * Hides Tracy's bar unless the bar's
      * "Tracy bar" preference cookie is on.
+     * Fatal errors need a shutdown function
+     * registered before Tracy's own.
      *
      * @return void
      */
     public static function beforeEnable(): void
     {
+        FatalErrorCatcher::register();
         self::registerAssets();
         Debugger::$showBar = ($_COOKIE[DebugConfig::NATIVE_BAR_COOKIE] ?? '') === '1';
     }
@@ -116,7 +120,10 @@ final class DebugServiceProvider
 
             // Uncaught exceptions must reach our screen, not Flight's
             $app->set('flight.handle_errors', false);
-            (new ExceptionScreen($page, $urls))->install();
+            $screen = new ExceptionScreen($page, $urls);
+            $screen->install();
+            // Effective only if beforeEnable() ran
+            FatalErrorCatcher::attach($screen);
         }
     }
 

@@ -13,11 +13,15 @@ use Tracy\ILogger;
  * Shows the kit exception page in the browser.
  *
  * Registered as the uncaught exception handler, after Tracy.
- * Non-HTML contexts (CLI, AJAX, htmx fragments) and any
- * failure fall back to Tracy's own handler.
+ * htmx requests get the page too, flagged by a header:
+ * the bar shows it in an overlay. Other non-HTML contexts
+ * (CLI, plain AJAX) and any failure fall back to Tracy.
  */
 final class ExceptionScreen
 {
+    /** Response header marking the kit exception page. */
+    public const string HEADER = 'X-JG-Exception';
+
     /**
      * Build the screen handler.
      *
@@ -66,6 +70,7 @@ final class ExceptionScreen
             if (! headers_sent()) {
                 http_response_code(500);
                 header('Content-Type: text/html; charset=UTF-8');
+                header(self::HEADER . ': 1');
             }
             echo $html;
         } catch (Throwable) {
@@ -87,15 +92,18 @@ final class ExceptionScreen
     }
 
     /**
-     * HTML page request only.
+     * HTML page or htmx request.
+     *
+     * htmx requests bypass Helpers::isHtmlMode(): Tracy's bar
+     * adds X-Tracy-Ajax to them, which would show its BlueScreen.
      *
      * @return bool
      */
     private function canRender(): bool
     {
-        $htmxFragment = isset($_SERVER['HTTP_HX_REQUEST']) && ($_SERVER['HTTP_HX_BOOSTED'] ?? '') !== 'true';
+        $htmx = ($_SERVER['HTTP_HX_REQUEST'] ?? '') === 'true';
 
-        return PHP_SAPI !== 'cli' && ! $htmxFragment && Helpers::isHtmlMode();
+        return PHP_SAPI !== 'cli' && ($htmx || Helpers::isHtmlMode());
     }
 
     /**

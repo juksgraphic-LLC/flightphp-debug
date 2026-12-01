@@ -831,6 +831,56 @@
 
 /*
 |--------------------------------------------------------------------------
+| Exception overlay (htmx requests)
+|--------------------------------------------------------------------------
+| Mounted under <html> by bar.js, outside #jg-debug.
+*/
+#jg-debug-exception {
+	position: fixed;
+	inset: 0;
+	z-index: 2147483600;
+	display: flex;
+	flex-direction: column;
+	background: #0b0b0b;
+}
+
+#jg-debug-exception .jg-exception-bar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 8px 16px;
+	background: #e5484d;
+	color: #ffffff;
+	font: 500 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+#jg-debug-exception .jg-exception-bar span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#jg-debug-exception .jg-exception-bar button {
+	flex: none;
+	padding: 4px 10px;
+	border: 1px solid rgba(255, 255, 255, .6);
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+#jg-debug-exception iframe {
+	flex: 1;
+	width: 100%;
+	border: 0;
+	background: #ffffff;
+}
+
+/*
+|--------------------------------------------------------------------------
 | Small screens & reduced motion
 |--------------------------------------------------------------------------
 */
