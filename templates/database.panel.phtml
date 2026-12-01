@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Juksgraphic\FlightDebug\Database\QueryReport|null $report
+ * @var \Juksgraphic\FlightDebug\Database\QueryFormatter $formatter
+ * @var \Juksgraphic\FlightDebug\Database\SqlHighlighter $highlighter
+ * @var \Throwable|null $error
+ * @var \Closure(mixed): string $e
+ */
+?>
+<h1>Eloquent queries<span class="jg-subtitle">values inlined, secrets masked</span></h1>
+
+<div class="tracy-inner">
+<div class="tracy-inner-container">
+
+<?php if ($error !== null): ?>
+    <p class="jg-error"><b>Query source unavailable.</b><br><code><?= $e(get_debug_type($error) . ': ' . $error->getMessage()) ?></code></p>
+
+<?php elseif ($report->count() === 0): ?>
+    <p class="jg-empty">No queries were executed during this request.</p>
+
+<?php else: ?>
+    <p class="jg-summary">
+        <span class="jg-badge"><?= $report->count() ?> <?= $report->count() === 1 ? 'query' : 'queries' ?></span>
+        <span class="jg-badge jg-badge--muted"><?= $e(number_format($report->totalMs, 2)) ?> ms</span>
+        <?php if ($report->repetitions !== []): ?>
+            <span class="jg-badge jg-badge--warning"><?= $report->extraExecutions() ?> repeated · possible N+1</span>
+        <?php endif ?>
+        <?php if ($report->slow !== []): ?>
+            <span class="jg-badge jg-badge--danger"><?= count($report->slow) ?> slow</span>
+        <?php endif ?>
+    </p>
+
+    <table class="tracy-sortable">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>ms</th>
+                <th>SQL</th>
+            </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($report->records as $index => $record): ?>
+            <?php
+            $repeats = $report->repetitionsOf($index);
+            $rowClass = match (true) {
+                $report->isSlow($index) => 'jg-row--slow',
+                $repeats > 1 => 'jg-row--repeated',
+                default => '',
+            };
+            ?>
+            <tr<?= $rowClass !== '' ? ' class="' . $rowClass . '"' : '' ?>>
+                <td class="jg-num jg-index"><?= $index + 1 ?></td>
+                <td class="jg-num"><?= $e(number_format($record->timeMs, 2)) ?></td>
+                <td>
+                    <code class="jg-sql"><?= $highlighter->highlight($formatter->format($record)) ?></code>
+                    <?php if ($repeats > 1): ?>
+                        <span class="jg-note">Same SQL executed <?= $repeats ?>×</span>
+                    <?php endif ?>
+                </td>
+            </tr>
+        <?php endforeach ?>
+        </tbody>
+    </table>
+<?php endif ?>
+
+</div>
+</div>

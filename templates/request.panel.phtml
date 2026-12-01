@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var array<string, array<array-key, mixed>> $sections
+ * @var int $masked
+ * @var \Throwable|null $error
+ * @var \Closure(mixed): string $e
+ * @var \Closure(mixed): string $dump
+ */
+
+$filled = array_filter($sections, static fn (array $rows): bool => $rows !== []);
+$empty = array_keys(array_diff_key($sections, $filled));
+?>
+<h1>Request<span class="jg-subtitle">environment hidden</span></h1>
+
+<div class="tracy-inner">
+<div class="tracy-inner-container">
+
+<?php if ($error !== null): ?>
+    <p class="jg-error"><b>Request data unavailable.</b><br><code><?= $e(get_debug_type($error) . ': ' . $error->getMessage()) ?></code></p>
+<?php endif ?>
+
+<?php if ($masked > 0): ?>
+    <p class="jg-summary"><span class="jg-badge jg-badge--danger"><?= $masked ?> <?= $masked === 1 ? 'value' : 'values' ?> masked</span></p>
+<?php endif ?>
+
+<?php foreach ($filled as $title => $rows): ?>
+    <section class="jg-section">
+        <h2><?= $e($title) ?><span class="jg-count"><?= count($rows) ?></span></h2>
+        <table class="jg-kv">
+            <tbody>
+            <?php foreach ($rows as $key => $value): ?>
+                <tr>
+                    <th><?= $e($key) ?></th>
+                    <td><?= $dump($value) ?></td>
+                </tr>
+            <?php endforeach ?>
+            </tbody>
+        </table>
+    </section>
+<?php endforeach ?>
+
+<?php if ($empty !== []): ?>
+    <p class="jg-empty">Empty: <?= $e(implode(', ', $empty)) ?></p>
+<?php endif ?>
+
+</div>
+</div>

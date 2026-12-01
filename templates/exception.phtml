@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Standalone exception page (log file and dev screen).
+ * Source excerpts come pre-escaped from Tracy's highlighter.
+ *
+ * @var array<string, mixed> $data
+ * @var string $mode 'file' or 'screen'
+ * @var string $css
+ * @var string $js
+ * @var string|null $tracyHref Relative link to the Tracy file (file mode)
+ * @var string|null $tracyHtml Tracy BlueScreen HTML (screen mode)
+ * @var string|null $logFile   Written log file (screen mode)
+ * @var \Closure(mixed): string $e
+ */
+
+$main = $data['exceptions'][0];
+$causes = array_slice($data['exceptions'], 1);
+$request = $data['request'];
+$copyText = $main['class'] . ': ' . $main['message'] . "\n  at " . $main['location'];
+
+$location = static function (array $item) use ($e): string {
+    return $item['editor'] !== null
+        ? '<a class="jgx-loc" href="' . $e($item['editor']) . '">' . $e($item['location']) . '</a>'
+        : '<span class="jgx-loc">' . $e($item['location']) . '</span>';
+};
+
+$renderException = static function (array $x, bool $isMain) use ($e, $location): void {
+    ?>
+    <section class="jgx-card jgx-exception">
+        <div class="jgx-head">
+            <span class="jgx-badge"><?= $e($x['shortClass']) ?></span>
+            <?php if ($x['shortClass'] !== $x['class']): ?><span class="jgx-muted jgx-mono"><?= $e($x['class']) ?></span><?php endif ?>
+            <?php if ($x['code'] !== 0 && $x['code'] !== ''): ?><span class="jgx-muted">code <?= $e($x['code']) ?></span><?php endif ?>
+        </div>
+        <h1 class="<?= $isMain ? 'jgx-message' : 'jgx-message jgx-message--small' ?>"><?= $e($x['message'] !== '' ? $x['message'] : '(no message)') ?></h1>
+        <?= $location($x) ?>
+        <?php if ($x['source'] !== null): ?>
+            <div class="jgx-source"><?= $x['source'] ?></div>
+        <?php endif ?>
+
+        <?php if ($x['frames'] !== []): ?>
+            <h2 class="jgx-title">Call stack <span class="jgx-muted"><?= count($x['frames']) ?></span></h2>
+            <div class="jgx-frames">
+                <?php
+                $groups = [];
+                foreach ($x['frames'] as $frame) {
+                    $last = array_key_last($groups);
+                    if ($frame['vendor'] && $last !== null && $groups[$last]['vendor']) {
+                        $groups[$last]['frames'][] = $frame;
+                    } else {
+                        $groups[] = ['vendor' => $frame['vendor'], 'frames' => [$frame]];
+                    }
+                }
+                ?>
+                <?php foreach ($groups as $group): ?>
+                    <?php if ($group['vendor']): ?>
+                        <details class="jgx-vendor">
+                            <summary><?= count($group['frames']) ?> vendor <?= count($group['frames']) === 1 ? 'frame' : 'frames' ?></summary>
+                            <?php foreach ($group['frames'] as $frame): ?>
+                                <div class="jgx-frame jgx-frame--vendor"><code><?= $e($frame['call']) ?></code><?= $location($frame) ?></div>
+                            <?php endforeach ?>
+                        </details>
+                    <?php else: ?>
+                        <?php foreach ($group['frames'] as $frame): ?>
+                            <?php if ($frame['source'] !== null): ?>
+                                <details class="jgx-frame-details">
+                                    <summary class="jgx-frame"><code><?= $e($frame['call']) ?></code><?= $location($frame) ?></summary>
+                                    <div class="jgx-source"><?= $frame['source'] ?></div>
+                                </details>
+                            <?php else: ?>
+                                <div class="jgx-frame"><code><?= $e($frame['call']) ?></code><?= $location($frame) ?></div>
+                            <?php endif ?>
+                        <?php endforeach ?>
+                    <?php endif ?>
+                <?php endforeach ?>
+            </div>
+        <?php endif ?>
+    </section>
+    <?php
+};
+?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title><?= $e($main['shortClass'] . ': ' . $main['message']) ?></title>
+    <style><?= $css ?></style>
+    <script><?= $js ?></script>
+</head>
+<body>
+<main class="jgx">
+
+    <header class="jgx-top">
+        <span class="jgx-pill"><span class="jgx-dot"></span>Unhandled exception</span>
+        <?php if ($causes !== []): ?>
+            <span class="jgx-muted"><?= count($causes) ?> previous <?= count($causes) === 1 ? 'exception' : 'exceptions' ?></span>
+        <?php endif ?>
+        <div class="jgx-actions">
+            <button type="button" class="jgx-btn" data-jgx-copy="<?= $e($copyText) ?>">Copy</button>
+            <button type="button" class="jgx-btn" data-jgx-theme title="Toggle light / dark">◐</button>
+        </div>
+    </header>
+
+    <?php $renderException($main, true) ?>
+
+    <?php if ($causes !== []): ?>
+        <h2 class="jgx-title jgx-title--section">Caused by</h2>
+        <?php foreach ($causes as $cause): ?>
+            <details class="jgx-cause" open>
+                <summary><span class="jgx-badge jgx-badge--muted"><?= $e($cause['shortClass']) ?></span> <?= $e($cause['message']) ?></summary>
+                <?php $renderException($cause, false) ?>
+            </details>
+        <?php endforeach ?>
+    <?php endif ?>
+
+    <section class="jgx-card jgx-context">
+        <h2 class="jgx-title">Context</h2>
+        <dl class="jgx-kv">
+            <?php if ($request['type'] === 'cli'): ?>
+                <dt>Command</dt><dd class="jgx-mono"><?= $e($request['command']) ?></dd>
+            <?php else: ?>
+                <dt>Request</dt><dd class="jgx-mono"><?= $e($request['method'] . ' ' . $request['url']) ?></dd>
+                <?php if ($request['host'] !== ''): ?><dt>Host</dt><dd class="jgx-mono"><?= $e($request['host']) ?></dd><?php endif ?>
+                <?php if ($request['route'] !== null): ?><dt>Route</dt><dd class="jgx-mono"><?= $e($request['route']) ?></dd><?php endif ?>
+                <?php if ($request['htmx']): ?><dt>htmx</dt><dd>yes</dd><?php endif ?>
+            <?php endif ?>
+            <dt>Time</dt><dd><?= $e($data['meta']['time']) ?></dd>
+            <dt>Versions</dt><dd>PHP <?= $e($data['meta']['php']) ?> · Tracy <?= $e($data['meta']['tracy']) ?></dd>
+            <?php if ($logFile !== null): ?><dt>Logged to</dt><dd class="jgx-mono"><?= $e($logFile) ?></dd><?php endif ?>
+        </dl>
+        <p class="jgx-muted jgx-small">Sensitive values are masked. Environment variables are never shown.</p>
+    </section>
+
+    <?php if ($tracyHref !== null): ?>
+        <a class="jgx-card jgx-tracy-link" href="<?= $e($tracyHref) ?>">
+            <strong>Full Tracy BlueScreen</strong>
+            <span class="jgx-muted">Variables, full environment and Tracy panels →</span>
+        </a>
+    <?php elseif ($tracyHtml !== null): ?>
+        <details class="jgx-card jgx-tracy">
+            <summary><strong>Full Tracy BlueScreen</strong> <span class="jgx-muted">Variables, full environment and Tracy panels</span></summary>
+            <iframe title="Tracy BlueScreen" sandbox="allow-scripts" loading="lazy" srcdoc="<?= $e($tracyHtml) ?>"></iframe>
+        </details>
+    <?php endif ?>
+
+</main>
+</body>
+</html>

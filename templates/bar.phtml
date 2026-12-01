@@ -1,0 +1,260 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Alpine debug bar. Markup only: behavior lives in assets/bar.js.
+ * Everything rendered with x-html was escaped server-side.
+ *
+ * @var string $json Snapshot JSON (HEX-escaped, safe inside <script>)
+ * @var string $css  Bar stylesheet
+ * @var string $js   Alpine component
+ * @var string|null $nonce CSP nonce
+ * @var \Closure(mixed): string $e
+ */
+
+$nonceAttr = $nonce !== null ? ' nonce="' . $e($nonce) . '"' : '';
+?>
+<style<?= $nonceAttr ?>><?= $css ?></style>
+<script<?= $nonceAttr ?>><?= $js ?></script>
+<!--
+  #jg-debug is a static scope with no Alpine bindings: on hx-boost, htmx "settles"
+  elements that keep the same id and resets their class/style, which would wipe
+  Alpine state (theme, visibility). The component lives on .jg-root, which has no id.
+-->
+<div id="jg-debug">
+<div class="jg-root" data-position="bottom-left"
+     x-data="jgDebugBar"
+     :data-position="position" :class="rootClass"
+     @keydown.window="onKey($event)">
+    <script type="application/json" class="jg-data"><?= $json ?></script>
+
+    <!-- Hidden for the session: a discreet dot brings the bar back -->
+    <button type="button" class="jg-restore" x-cloak x-show="hidden" x-transition.opacity @click="show()"
+            title="Show debug tools (Alt+Shift+D)" aria-label="Show debug tools">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><text x="16" y="20.5" text-anchor="middle">JG</text></svg>
+    </button>
+
+    <!-- Dock: monogram trigger + issues pill -->
+    <div class="jg-dock" x-show="!hidden">
+        <button type="button" class="jg-trigger" @click="toggleMenu()"
+                :aria-expanded="menuOpen ? 'true' : 'false'" aria-haspopup="menu"
+                :title="triggerTitle" title="Debug tools (Alt+Shift+D)">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+                <text x="16" y="20.5" text-anchor="middle">JG</text>
+            </svg>
+        </button>
+        <button type="button" class="jg-pill" x-cloak x-show="issueCount > 0" x-transition.opacity @click="open('issues')">
+            <span class="jg-pill-dot"></span>
+            <span x-text="issueCount + (issueCount === 1 ? ' issue' : ' issues')"></span>
+        </button>
+    </div>
+
+    <!-- Menu -->
+    <div class="jg-menu" role="menu" x-cloak x-show="menuOpen" x-transition.opacity.scale.98 @click.outside="onMenuOutside($event)">
+        <button type="button" class="jg-row" role="menuitem" @click="open('issues')">
+            <span class="jg-row-label">Issues</span>
+            <span class="jg-row-value"><span class="jg-count" :class="issueCount ? 'jg-count--danger' : ''" x-text="issueCount"></span></span>
+        </button>
+        <div class="jg-row jg-row--static">
+            <span class="jg-row-label">Route</span>
+            <span class="jg-row-value jg-mono" x-text="data.summary.route" :title="data.summary.route"></span>
+        </div>
+        <div class="jg-row jg-row--static">
+            <span class="jg-row-label">Status</span>
+            <span class="jg-row-value">
+                <span class="jg-status" :class="statusClass(data.summary.status)" x-text="data.summary.status"></span>
+                <span x-text="ms(data.summary.durationMs)"></span>
+                <span class="jg-muted" x-text="data.summary.memoryMb + ' MB'"></span>
+            </span>
+        </div>
+        <button type="button" class="jg-row" role="menuitem" @click="open('queries')">
+            <span class="jg-row-label">Queries</span>
+            <span class="jg-row-value">
+                <span x-text="data.queries ? queryCount + ' · ' + ms(data.queries.totalMs) : 'unavailable'"></span>
+                <span class="jg-chevron" aria-hidden="true">›</span>
+            </span>
+        </button>
+        <button type="button" class="jg-row" role="menuitem" @click="open('requests')">
+            <span class="jg-row-label">htmx requests</span>
+            <span class="jg-row-value"><span x-text="requests.length"></span><span class="jg-chevron" aria-hidden="true">›</span></span>
+        </button>
+        <button type="button" class="jg-row" role="menuitem" @click="open('request')">
+            <span class="jg-row-label">Request</span>
+            <span class="jg-row-value"><span class="jg-mono" x-text="data.summary.method"></span><span class="jg-chevron" aria-hidden="true">›</span></span>
+        </button>
+        <button type="button" class="jg-row" role="menuitem" @click="open('app')">
+            <span class="jg-row-label">App</span>
+            <span class="jg-row-value"><span x-text="data.app.rows.length + ' vars'"></span><span class="jg-chevron" aria-hidden="true">›</span></span>
+        </button>
+        <div class="jg-separator" role="separator"></div>
+        <button type="button" class="jg-row" role="menuitem" @click="open('settings')">
+            <span class="jg-row-label">Preferences</span>
+            <span class="jg-row-value"><span class="jg-chevron" aria-hidden="true">›</span></span>
+        </button>
+    </div>
+
+    <!-- Panel -->
+    <!-- Boolean x-show: a string value would replay the enter transition on every tab change -->
+    <section class="jg-panel" role="dialog" aria-label="Debug panel" x-cloak x-show="!!panel" x-transition.opacity.scale.98>
+        <header class="jg-panel-head">
+            <nav class="jg-tabs" role="tablist">
+                <template x-for="tab in tabs" :key="tab.id">
+                    <button type="button" class="jg-tab" role="tab" @click="panel = tab.id"
+                            :class="{ 'jg-tab--active': panel === tab.id }" :aria-selected="panel === tab.id ? 'true' : 'false'">
+                        <span x-text="tab.label"></span>
+                        <span class="jg-tab-count" x-show="tabCount(tab.id) > 0" x-text="tabCount(tab.id)"
+                              :class="{ 'jg-count--danger': tab.id === 'issues' }"></span>
+                    </button>
+                </template>
+            </nav>
+            <div class="jg-panel-actions">
+                <button type="button" class="jg-icon-btn" @click="expanded = !expanded" :title="expanded ? 'Shrink' : 'Expand'">
+                    <span x-text="expanded ? '⤡' : '⤢'"></span>
+                </button>
+                <button type="button" class="jg-icon-btn" @click="panel = null" title="Close (Esc)">×</button>
+            </div>
+        </header>
+
+        <div class="jg-panel-body">
+
+            <!-- Issues -->
+            <div x-show="panel === 'issues'">
+                <p class="jg-empty" x-show="issueCount === 0">No issues on this request.</p>
+                <template x-for="(issue, i) in data.issues" :key="i">
+                    <article class="jg-issue" :class="'jg-issue--' + issue.type">
+                        <div class="jg-issue-head">
+                            <span class="jg-badge" :class="issueBadge(issue.type)" x-text="issueLabel(issue.type)"></span>
+                            <strong class="jg-issue-title" x-text="issue.title"></strong>
+                            <span class="jg-muted" x-show="issue.type === 'warning' && issue.count > 1" x-text="'×' + issue.count"></span>
+                        </div>
+                        <code class="jg-sql" x-show="issue.sqlHtml" x-html="issue.sqlHtml || ''"></code>
+                        <a class="jg-location" x-show="issue.location" :href="issue.editor || null" x-text="issue.location"></a>
+                    </article>
+                </template>
+                <p class="jg-note" x-show="data.dumps > 0">
+                    <span x-text="data.dumps + (data.dumps === 1 ? ' bdump() call' : ' bdump() calls')"></span> on this request.
+                    <button type="button" class="jg-link" @click="toggleNative()">Open the Tracy bar</button> to inspect them.
+                </p>
+            </div>
+
+            <!-- Queries -->
+            <div x-show="panel === 'queries'">
+                <template x-if="!data.queries">
+                    <p class="jg-empty">Query source unavailable.</p>
+                </template>
+                <template x-if="data.queries">
+                    <div>
+                        <div class="jg-toolbar">
+                            <span class="jg-badge" x-text="queryCount + (queryCount === 1 ? ' query' : ' queries')"></span>
+                            <span class="jg-badge jg-badge--muted" x-text="ms(data.queries.totalMs)"></span>
+                            <span class="jg-badge jg-badge--warning" x-show="data.queries.repeatedExtra > 0" x-text="data.queries.repeatedExtra + ' repeated · possible N+1'"></span>
+                            <span class="jg-badge jg-badge--danger" x-show="data.queries.slowCount > 0" x-text="data.queries.slowCount + ' slow'"></span>
+                            <label class="jg-check"><input type="checkbox" x-model="onlyIssues"> Only issues</label>
+                        </div>
+                        <p class="jg-empty" x-show="visibleQueries.length === 0" x-text="queryCount ? 'No slow or repeated queries.' : 'No queries were executed.'"></p>
+                        <template x-for="q in visibleQueries" :key="q.n">
+                            <div class="jg-query" :class="{ 'jg-query--slow': q.slow, 'jg-query--repeated': !q.slow && q.repeats > 1 }">
+                                <div class="jg-query-meta">
+                                    <span class="jg-muted" x-text="'#' + q.n"></span>
+                                    <span class="jg-mono" x-text="ms(q.ms)"></span>
+                                    <span class="jg-badge jg-badge--warning" x-show="q.repeats > 1" x-text="q.repeats + '× same SQL'"></span>
+                                    <span class="jg-badge jg-badge--danger" x-show="q.slow">slow</span>
+                                    <button type="button" class="jg-link jg-copy" @click="copy($el.closest('.jg-query').querySelector('.jg-sql'))">Copy</button>
+                                </div>
+                                <code class="jg-sql" x-html="q.html"></code>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+
+            <!-- htmx requests -->
+            <div x-show="panel === 'requests'">
+                <p class="jg-empty" x-show="requests.length === 0">No htmx partial requests yet. Boosted navigations reload the bar with the new page instead.</p>
+                <template x-for="(r, i) in requests" :key="r.at + '-' + i">
+                    <div class="jg-request">
+                        <span class="jg-mono jg-method" x-text="r.method"></span>
+                        <span class="jg-mono jg-path" x-text="r.path" :title="r.path"></span>
+                        <span class="jg-status" :class="statusClass(r.status)" x-text="r.status"></span>
+                        <span class="jg-mono" x-text="ms(r.ms)"></span>
+                        <span class="jg-muted" x-text="r.queries === null ? '' : r.queries + ' q'"></span>
+                        <span class="jg-badge jg-badge--danger" x-show="r.issues > 0" x-text="r.issues + ' issues'"></span>
+                        <span class="jg-muted jg-ago" x-text="ago(r.at)"></span>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Request -->
+            <div x-show="panel === 'request'">
+                <div class="jg-toolbar">
+                    <span class="jg-badge jg-badge--muted">environment hidden</span>
+                    <span class="jg-badge jg-badge--danger" x-show="data.request.masked > 0" x-text="data.request.masked + ' masked'"></span>
+                </div>
+                <template x-for="section in data.request.sections" :key="section.title">
+                    <section class="jg-section">
+                        <h3><span x-text="section.title"></span> <span class="jg-muted" x-text="section.rows.length"></span></h3>
+                        <div class="jg-kv">
+                            <template x-for="row in section.rows" :key="row.key">
+                                <div class="jg-kv-row"><span class="jg-kv-key" x-text="row.key"></span><span class="jg-kv-val" x-html="row.html"></span></div>
+                            </template>
+                        </div>
+                    </section>
+                </template>
+                <p class="jg-empty" x-show="data.request.empty.length" x-text="'Empty: ' + data.request.empty.join(', ')"></p>
+            </div>
+
+            <!-- App -->
+            <div x-show="panel === 'app'">
+                <div class="jg-toolbar">
+                    <span class="jg-badge" x-text="data.app.rows.length + ' Flight variables'"></span>
+                    <span class="jg-badge jg-badge--danger" x-show="data.app.masked > 0" x-text="data.app.masked + ' masked'"></span>
+                </div>
+                <div class="jg-kv">
+                    <template x-for="row in data.app.rows" :key="row.key">
+                        <div class="jg-kv-row"><span class="jg-kv-key" x-text="row.key"></span><span class="jg-kv-val" x-html="row.html"></span></div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Preferences -->
+            <div x-show="panel === 'settings'" class="jg-settings">
+                <div class="jg-setting">
+                    <div><strong>Position</strong><p class="jg-muted">Corner of the screen.</p></div>
+                    <div class="jg-segmented">
+                        <template x-for="p in positions" :key="p">
+                            <button type="button" @click="position = p" :class="{ 'jg-active': position === p }" x-text="p.replace('-', ' ')"></button>
+                        </template>
+                    </div>
+                </div>
+                <div class="jg-setting">
+                    <div><strong>Theme</strong><p class="jg-muted">Follow the site toggle, or force one.</p></div>
+                    <div class="jg-segmented">
+                        <template x-for="t in ['site', 'light', 'dark']" :key="t">
+                            <button type="button" @click="theme = t" :class="{ 'jg-active': theme === t }" x-text="t"></button>
+                        </template>
+                    </div>
+                </div>
+                <div class="jg-setting">
+                    <div><strong>Tracy bar</strong><p class="jg-muted">Show Tracy's original bar too (reloads the page).</p></div>
+                    <button type="button" class="jg-switch" role="switch" :aria-checked="nativeBar ? 'true' : 'false'" @click="toggleNative()"><span></span></button>
+                </div>
+                <div class="jg-setting">
+                    <div><strong>Hide for this session</strong><p class="jg-muted">A small JG dot stays in the corner to bring it back (or Alt+Shift+D).</p></div>
+                    <button type="button" class="jg-button" @click="hide()">Hide</button>
+                </div>
+                <div class="jg-setting">
+                    <div><strong>Shortcuts</strong><p class="jg-muted">Alt+Shift+D menu · Esc close · ← → tabs</p></div>
+                    <button type="button" class="jg-button" @click="resetPreferences()">Reset preferences</button>
+                </div>
+            </div>
+        </div>
+
+        <footer class="jg-panel-foot">
+            <span class="jg-warning-text" x-show="data.unavailable.length" x-text="'Unavailable: ' + data.unavailable.map(u => u.source).join(', ')"
+                  :title="data.unavailable.map(u => u.source + ' — ' + u.message).join('\n')"></span>
+            <span class="jg-muted jg-meta" x-text="'PHP ' + data.meta.php + ' · Tracy ' + data.meta.tracy + ' · values masked server-side'"></span>
+        </footer>
+    </section>
+</div>
+</div>
