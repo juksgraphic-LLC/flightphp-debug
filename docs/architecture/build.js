@@ -120,6 +120,8 @@ const ROLE = {
   ExceptionScreen: 'Development exception handler: logs, then shows the kit page (htmx requests too, flagged `X-JG-Exception`). Falls back to Tracy for CLI and plain AJAX.',
   FatalErrorCatcher: 'Shutdown function registered before Tracy\'s: renders fatal errors on the kit page, then clears them so Tracy does not.',
   AssetCacheBuster: 'Adds a hash of the custom CSS/JS files to `REQUEST_URI` at shutdown, so Tracy\'s 10-day cached asset URL changes when they do.',
+  ResponseReader: 'Response status, reason, color group, redacted headers and body preview (JSON pretty-printed and redacted, truncated).',
+  ResponsePanel: 'Tracy Response tab (colored status) and panel. Replaces tracy-extensions\' unredacted Response panel.',
   RequestScrubber: 'Temporarily swaps `REQUEST_URI`, `QUERY_STRING` and Referer for redacted values while Tracy writes.',
   LogDirectory: 'File whitelist: level files and exception files (strict regex). `resolve()` never concatenates user input.',
   ReverseLineReader: 'Reads the last N lines of a file backwards in 64 KB chunks.',

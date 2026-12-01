@@ -25,11 +25,13 @@ use Juksgraphic\FlightDebug\Exception\ExceptionScreen;
 use Juksgraphic\FlightDebug\Exception\FatalErrorCatcher;
 use Juksgraphic\FlightDebug\Exception\RequestScrubber;
 use Juksgraphic\FlightDebug\Http\RequestReader;
+use Juksgraphic\FlightDebug\Http\ResponseReader;
 use Juksgraphic\FlightDebug\Http\ServerFilter;
 use Juksgraphic\FlightDebug\Tracy\AssetCacheBuster;
 use Juksgraphic\FlightDebug\Tracy\DatabasePanel;
 use Juksgraphic\FlightDebug\Tracy\FlightVarsPanel;
 use Juksgraphic\FlightDebug\Tracy\RequestPanel;
+use Juksgraphic\FlightDebug\Tracy\ResponsePanel;
 use Juksgraphic\FlightDebug\Tracy\TemplateRenderer;
 use Throwable;
 use Tracy\Debugger;
@@ -100,6 +102,7 @@ final class DebugServiceProvider
         $bar->addPanel(new DatabasePanel($queries, $analyzer, $formatter, $highlighter, $renderer), $this->config->databasePanelId);
         $bar->addPanel(new RequestPanel($requestReader, $renderer), $this->config->requestPanelId);
         $bar->addPanel(new FlightVarsPanel($app, $redactor, $renderer), $this->config->flightPanelId);
+        $bar->addPanel(new ResponsePanel(new ResponseReader($app, $redactor), $renderer), $this->config->responsePanelId);
 
         $debugBar = $this->config->injectBar
             ? new DebugBar(

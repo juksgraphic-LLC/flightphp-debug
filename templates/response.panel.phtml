@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var int $status
+ * @var string $reason
+ * @var string $class ok, redirect, warning or danger
+ * @var array<array-key, mixed> $headers Redacted headers
+ * @var array{format: string, type: string, size: int, text: string, truncated: bool}|null $body
+ * @var int $masked
+ * @var int $limit
+ * @var \Throwable|null $error
+ * @var \Closure(mixed): string $e
+ * @var \Closure(mixed): string $dump
+ */
+
+$size = static function (int $bytes): string {
+    return $bytes >= 1024 ? number_format($bytes / 1024, 1) . ' KB' : $bytes . ' B';
+};
+?>
+<h1>Response<span class="jg-subtitle">values masked server-side</span></h1>
+
+<div class="tracy-inner">
+<div class="tracy-inner-container">
+
+<?php if ($error !== null): ?>
+    <p class="jg-error"><b>Response data unavailable.</b><br><code><?= $e(get_debug_type($error) . ': ' . $error->getMessage()) ?></code></p>
+<?php endif ?>
+
+<p class="jg-summary">
+    <span class="jg-status jg-status--<?= $e($class) ?>"><?= $e($status) ?><?= $reason !== '' ? ' ' . $e($reason) : '' ?></span>
+    <?php if ($body !== null): ?>
+        <span class="jg-badge jg-badge--muted"><?= $e($body['type']) ?></span>
+        <span class="jg-badge jg-badge--muted"><?= $e($size($body['size'])) ?></span>
+    <?php endif ?>
+    <?php if ($masked > 0): ?>
+        <span class="jg-badge jg-badge--danger"><?= $masked ?> <?= $masked === 1 ? 'header' : 'headers' ?> masked</span>
+    <?php endif ?>
+</p>
+
+<section class="jg-section">
+    <h2>Headers<span class="jg-count"><?= count($headers) ?></span></h2>
+    <?php if ($headers === []): ?>
+        <p class="jg-empty">No headers.</p>
+    <?php else: ?>
+        <table class="jg-kv">
+            <tbody>
+            <?php foreach ($headers as $name => $value): ?>
+                <tr>
+                    <th><?= $e($name) ?></th>
+                    <td class="jg-mono"><?= $e(is_scalar($value) ? $value : json_encode($value)) ?></td>
+                </tr>
+            <?php endforeach ?>
+            </tbody>
+        </table>
+    <?php endif ?>
+</section>
+
+<?php if ($body !== null): ?>
+<section class="jg-section">
+    <h2>Body<span class="jg-count"><?= $e($body['format']) ?></span></h2>
+    <?php if ($body['format'] === 'empty'): ?>
+        <p class="jg-empty">Empty in Flight's response. Output echoed after headers were sent (e.g. a notFound view) is not captured.</p>
+    <?php else: ?>
+        <pre class="jg-body"><code><?= $e($body['text']) ?></code></pre>
+        <?php if ($body['truncated']): ?>
+            <p class="jg-empty">Truncated to the first <?= $e($size($limit)) ?>.</p>
+        <?php endif ?>
+    <?php endif ?>
+</section>
+<?php endif ?>
+
+</div>
+</div>

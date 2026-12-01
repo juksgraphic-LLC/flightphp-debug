@@ -140,13 +140,14 @@ Limits:
 
 ## Redacted Tracy panels
 
-They replace three `flightphp/tracy-extensions` panels and harden Tracy itself.
+They replace four `flightphp/tracy-extensions` panels and harden Tracy itself.
 
 | Panel | Replaces | Why |
 |---|---|---|
 | **Eloquent queries** | Database | The original only sees `PdoQueryCapture`, so it is always empty with Eloquent |
 | **Request** | Request | The original prints `$_SERVER` (which holds every `.env` secret), `$_POST` and cookies in clear |
 | **Flight** | Flight Vars | The original prints `$app->get('config')` with passwords in clear |
+| **Response** | Response | The original prints `Set-Cookie` in clear, has no status colors, and its light-grey body box is unreadable in dark mode |
 
 The package also gives Tracy's BlueScreen a **scrubber**. `JWT_SECRET`, `DB_PASSWORD` and the like are masked on screen
 **and** in the `exception--*.html` files written to the log directory.
@@ -160,6 +161,17 @@ Sections: Summary (method, URL, IP, route, HTMX mode), Headers, Query, Body, Fil
 - Files: name, type, size and error only. The temporary path is never shown.
 - Server: whitelisted request keys only (`REQUEST_*`, `SERVER_*`, `REMOTE_*`…).
   Any key coming from the environment (`$_ENV`, `getenv()`) is dropped.
+
+## Response panel
+
+- Tab: the status code, colored by group: 2xx primary, 3xx info, 4xx warning, 5xx danger. The JG bar uses the same
+  colors.
+- Panel: status with reason phrase, content type, size, redacted headers (`Set-Cookie`, `Authorization`…), and a body
+  preview. JSON is pretty-printed and redacted; text bodies go through `redactText()`; HTML is shown as source.
+  Previews stop at 20 KB.
+- Output echoed after headers were sent (for example a `notFound` view) is not in Flight's response, so it shows as empty.
+- The Tracy theme also fixes the hard-coded light-grey `<pre>` of the remaining tracy-extensions panels (Session) in dark
+  mode.
 
 ## Flight panel
 
@@ -294,6 +306,7 @@ vanished on hx-boost until a hard refresh). `AssetCacheBuster`, registered by `b
 | `databasePanelId` | tracy-extensions id | Tracy slot for the SQL panel |
 | `requestPanelId` | tracy-extensions id | Tracy slot for the Request panel |
 | `flightPanelId` | tracy-extensions id | Tracy slot for the Flight panel |
+| `responsePanelId` | tracy-extensions id | Tracy slot for the Response panel |
 | `injectBar` | `true` | Inject the JG debug bar |
 | `basePath` | `null` | Prefix stripped from file paths in Issues (`PROJECT_ROOT` in the kit) |
 | `cspNonceKey` | `csp_nonce` | Flight variable holding the CSP nonce for inline assets |
@@ -321,7 +334,7 @@ shutdown ─▶ Tracy renders the bar ─▶ DatabasePanel = snapshot + later qu
 | `Http\RequestReader` | Builds redacted request sections |
 | `Http\ServerFilter` | `$_SERVER` whitelist, environment keys dropped |
 | `Tracy\TemplateRenderer` | Renders `templates/*.phtml` (escaper + Tracy dumper) |
-| `Tracy\RequestPanel` / `Tracy\FlightVarsPanel` | `IBarPanel`, no logic |
+| `Tracy\RequestPanel` / `Tracy\FlightVarsPanel` / `Tracy\ResponsePanel` | `IBarPanel`, no logic |
 | `Database\SqlHighlighter` | Escaped SQL with keywords, strings, numbers and masked values highlighted |
 | `Database\QueryLogReader` | Reads and snapshots Eloquent's log |
 | `Database\PlaceholderMapper` | Finds the column behind each `?` |

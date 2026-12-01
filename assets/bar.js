@@ -236,6 +236,7 @@
 			statusClass(status) {
 				if (status >= 500) return 'jg-status--danger';
 				if (status >= 400) return 'jg-status--warning';
+				if (status >= 300) return 'jg-status--redirect';
 				return 'jg-status--ok';
 			},
 			issueLabel(type) {

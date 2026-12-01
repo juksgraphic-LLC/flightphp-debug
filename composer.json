@@ -36,7 +36,7 @@
         "phpunit/phpunit": "^13.1"
     },
     "suggest": {
-        "flightphp/tracy-extensions": "Flight panels; its Database, Request and Flight tabs are replaced by this package"
+        "flightphp/tracy-extensions": "Flight panels; its Database, Request, Flight and Response tabs are replaced by this package"
     },
     "autoload": {
         "psr-4": {

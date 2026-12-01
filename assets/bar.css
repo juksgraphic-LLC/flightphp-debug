@@ -510,8 +510,10 @@
 	font: 600 11.5px var(--jg-mono);
 }
 
-#jg-debug .jg-status--ok { color: var(--jg-text-strong); background: color-mix(in srgb, var(--jg-primary) 18%, transparent); }
-#jg-debug .jg-status--warning { color: var(--jg-text-strong); background: color-mix(in srgb, var(--jg-warning) 22%, transparent); }
+/* 2xx primary, 3xx info, 4xx warning, 5xx danger (same as the Tracy theme) */
+#jg-debug .jg-status--ok { color: color-mix(in srgb, var(--jg-primary) 70%, var(--jg-text-strong)); background: color-mix(in srgb, var(--jg-primary) 18%, transparent); }
+#jg-debug .jg-status--redirect { color: color-mix(in srgb, var(--jg-info) 70%, var(--jg-text-strong)); background: color-mix(in srgb, var(--jg-info) 18%, transparent); }
+#jg-debug .jg-status--warning { color: color-mix(in srgb, var(--jg-warning) 60%, var(--jg-text-strong)); background: color-mix(in srgb, var(--jg-warning) 22%, transparent); }
 #jg-debug .jg-status--danger { color: #ffffff; background: var(--jg-danger); }
 
 /*

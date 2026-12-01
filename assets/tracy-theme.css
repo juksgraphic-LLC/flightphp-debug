@@ -335,3 +335,97 @@ html.dark #tracy-debug .tracy-light .tracy-dump-virtual i {
 	border-radius: 4px;
 	background: color-mix(in srgb, var(--jg-danger) 10%, transparent);
 }
+
+/*
+|--------------------------------------------------------------------------
+| HTTP status (Response tab and panel)
+|--------------------------------------------------------------------------
+| 2xx primary, 3xx info, 4xx warning, 5xx danger. Text mixes the color
+| with the strong text token, so it stays readable in light and dark.
+*/
+#tracy-debug .jg-status {
+	display: inline-block;
+	padding: 1px 9px;
+	border-radius: 999px;
+	font-family: var(--jg-mono);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1.6;
+}
+
+#tracy-debug-bar .jg-tab .jg-status {
+	padding: 0 7px;
+	margin-left: 2px;
+}
+
+#tracy-debug .jg-status--ok {
+	color: color-mix(in srgb, var(--jg-primary) 70%, var(--jg-text-strong));
+	background: color-mix(in srgb, var(--jg-primary) 18%, transparent);
+}
+
+#tracy-debug .jg-status--redirect {
+	color: color-mix(in srgb, var(--jg-info) 70%, var(--jg-text-strong));
+	background: color-mix(in srgb, var(--jg-info) 18%, transparent);
+}
+
+#tracy-debug .jg-status--warning {
+	color: color-mix(in srgb, var(--jg-warning) 60%, var(--jg-text-strong));
+	background: color-mix(in srgb, var(--jg-warning) 22%, transparent);
+}
+
+#tracy-debug .jg-status--danger {
+	color: #ffffff;
+	background: var(--jg-danger);
+}
+
+#tracy-debug .jg-mono {
+	font-family: var(--jg-mono);
+	font-size: 11px;
+	word-break: break-all;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Response body
+|--------------------------------------------------------------------------
+*/
+#tracy-debug pre.jg-body {
+	max-width: 720px;
+	max-height: 320px;
+	margin: 0;
+	padding: 10px 12px;
+	overflow: auto;
+	border: 1px solid var(--jg-outline);
+	border-radius: var(--jg-radius);
+	background: var(--jg-surface-alt);
+	color: var(--jg-text);
+	font: 11px/1.55 var(--jg-mono);
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+#tracy-debug pre.jg-body code {
+	font: inherit;
+	color: inherit;
+	background: none;
+}
+
+/*
+|--------------------------------------------------------------------------
+| tracy-extensions panels (Session, ...)
+|--------------------------------------------------------------------------
+| Their long values use an inline "background-color: #EEE" <pre>:
+| unreadable in dark mode. !important is needed against inline styles.
+*/
+#tracy-debug pre[style*="background-color"] {
+	background: var(--jg-surface-alt) !important;
+	color: var(--jg-text) !important;
+	border: 1px solid var(--jg-outline);
+	border-radius: var(--jg-radius);
+	font: 11px/1.55 var(--jg-mono);
+}
+
+#tracy-debug pre[style*="background-color"] code {
+	color: inherit;
+	background: none;
+}
