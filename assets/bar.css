@@ -203,6 +203,37 @@
 	50% { opacity: .35; }
 }
 
+/* Hidden for the session: discreet dot, full opacity on hover */
+#jg-debug .jg-restore {
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 999px;
+	color: #ffffff;
+	background: var(--jg-ink);
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, .2) inset, 0 4px 12px rgba(0, 0, 0, .25);
+	opacity: .35;
+	transition: opacity .15s ease, transform .15s ease;
+}
+
+#jg-debug .jg-restore:hover,
+#jg-debug .jg-restore:focus-visible {
+	opacity: 1;
+	transform: scale(1.15);
+}
+
+#jg-debug .jg-restore svg {
+	width: 18px;
+	height: 18px;
+}
+
+#jg-debug .jg-restore text {
+	font: 700 14px var(--jg-font);
+	letter-spacing: -.6px;
+	fill: currentColor;
+}
+
 #jg-debug.jg-no-alpine .jg-trigger {
 	cursor: help;
 	opacity: .6;

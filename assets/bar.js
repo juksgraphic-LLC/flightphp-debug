@@ -64,6 +64,14 @@
 			expanded: persisted(this, false, 'expanded'),
 
 			init() {
+				// One bar per page: an htmx swap may leave an older one behind
+				const own = this.$root.closest('#jg-debug');
+				document.querySelectorAll('#jg-debug').forEach((bar) => {
+					if (bar !== own) {
+						bar.remove();
+					}
+				});
+
 				const source = this.$root.querySelector('script.jg-data');
 				try {
 					Object.assign(this.data, JSON.parse(source ? source.textContent : '{}'));
@@ -193,6 +201,9 @@
 				this.menuOpen = false;
 				this.panel = null;
 				this.hidden = true;
+			},
+			show() {
+				this.hidden = false;
 			},
 			toggleNative() {
 				const on = !this.nativeBar;

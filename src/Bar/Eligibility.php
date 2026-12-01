@@ -36,10 +36,13 @@ final class Eligibility
         $request = $this->lowercase($requestHeaders);
         $response = $this->lowercase($responseHeaders);
         $encoding = strtolower($response['content-encoding'] ?? '');
+        $htmxFragment = ($request['hx-request'] ?? '') === 'true'
+            && ($request['hx-boosted'] ?? '') !== 'true'
+            && !$this->isPageSwap($request, $body);
 
         return match (true) {
             strtoupper($method) === 'HEAD' => self::HEAD,
-            ($request['hx-request'] ?? '') === 'true' && ($request['hx-boosted'] ?? '') !== 'true' => self::HTMX_PARTIAL,
+            $htmxFragment => self::HTMX_PARTIAL,
             strtolower($request['x-requested-with'] ?? '') === 'xmlhttprequest' => self::AJAX,
             $status === 204 || ($status >= 300 && $status < 400) => self::STATUS,
             !$this->isHtml($response['content-type'] ?? '') => self::NOT_HTML,
@@ -49,6 +52,21 @@ final class Eligibility
             stripos($body, '</body>') === false => self::NO_BODY_TAG,
             default => null,
         };
+    }
+
+    /**
+     * htmx request replacing the whole page.
+     *
+     * HX-Location navigations are not "boosted" but target
+     * <body> (no id, so no HX-Target header) with a full document.
+     *
+     * @param array<string, string> $request Lowercased request headers
+     * @param string                $body    Response body
+     * @return bool
+     */
+    private function isPageSwap(array $request, string $body): bool
+    {
+        return ($request['hx-target'] ?? '') === '' && preg_match('/<html[\s>]/i', $body) === 1;
     }
 
     /**

@@ -23,6 +23,8 @@ A black **JG** monogram button sits in a corner. A red pill appears next to it w
 
 **Shortcuts:** `Alt+Shift+D` opens the menu (and brings back a hidden bar), `Esc` closes, `←` `→` switch tabs.
 
+**Hidden for the session:** a small semi-transparent JG dot stays in the corner. Click it to bring the bar back.
+
 ### How it works
 
 ```text
@@ -43,6 +45,10 @@ Response::send()
 - **Assets inline**, with the CSP nonce from `$app->get('csp_nonce')`. There is no browser-cache issue.
 - **htmx:**
   - `hx-boost` navigations are full pages, so the bar is injected again with the new page's data.
+  - `HX-Location` navigations are not "boosted", but they replace `<body>` with a full document. An htmx request with
+    no `HX-Target` header whose response contains `<html>` is treated as a page navigation and gets the bar.
+    Server redirects (302/303) on boosted requests are followed by the browser and also get the bar.
+  - Safety net: when a bar initializes, it removes any older bar left on the page.
     The open panel survives through `sessionStorage`.
   - Partial requests never receive the bar. Their summary header feeds the **htmx** tab through an Alpine store
     that survives body swaps.

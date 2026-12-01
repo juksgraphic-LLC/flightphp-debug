@@ -24,6 +24,21 @@ final class EligibilityTest extends TestCase
         self::assertNull($eligibility->refusal('GET', ['Hx-Request' => 'true', 'Hx-Boosted' => 'true'], 200, [], self::PAGE));
     }
 
+    #[Test]
+    public function acceptsHxLocationPageNavigations(): void
+    {
+        // HX-Location: not boosted, targets <body> (no HX-Target), full document
+        self::assertNull((new Eligibility())->refusal('GET', ['Hx-Request' => 'true'], 200, [], '<!doctype html><HTML lang="en"><body>x</body></html>'));
+    }
+
+    #[Test]
+    public function keepsTargetedFullPagesAsFragments(): void
+    {
+        $refusal = (new Eligibility())->refusal('GET', ['Hx-Request' => 'true', 'Hx-Target' => 'slot'], 200, [], self::PAGE);
+
+        self::assertSame(Eligibility::HTMX_PARTIAL, $refusal);
+    }
+
     /**
      * One case per refusal rule.
      *
@@ -33,7 +48,7 @@ final class EligibilityTest extends TestCase
     {
         return [
             'HEAD request' => ['HEAD', [], 200, [], self::PAGE, Eligibility::HEAD],
-            'htmx fragment' => ['GET', ['Hx-Request' => 'true'], 200, [], self::PAGE, Eligibility::HTMX_PARTIAL],
+            'htmx fragment' => ['GET', ['Hx-Request' => 'true'], 200, [], '<tr><td>row</td></tr></body>', Eligibility::HTMX_PARTIAL],
             'classic AJAX' => ['GET', ['X-Requested-With' => 'XMLHttpRequest'], 200, [], self::PAGE, Eligibility::AJAX],
             'no content' => ['GET', [], 204, [], self::PAGE, Eligibility::STATUS],
             'not modified' => ['GET', [], 304, [], self::PAGE, Eligibility::STATUS],

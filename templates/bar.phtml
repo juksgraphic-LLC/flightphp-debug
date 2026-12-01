@@ -24,13 +24,19 @@ $nonceAttr = $nonce !== null ? ' nonce="' . $e($nonce) . '"' : '';
 -->
 <div id="jg-debug">
 <div class="jg-root" data-position="bottom-left"
-     x-data="jgDebugBar" x-show="!hidden"
+     x-data="jgDebugBar"
      :data-position="position" :class="rootClass"
      @keydown.window="onKey($event)">
     <script type="application/json" class="jg-data"><?= $json ?></script>
 
+    <!-- Hidden for the session: a discreet dot brings the bar back -->
+    <button type="button" class="jg-restore" x-cloak x-show="hidden" x-transition.opacity @click="show()"
+            title="Show debug tools (Alt+Shift+D)" aria-label="Show debug tools">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><text x="16" y="20.5" text-anchor="middle">JG</text></svg>
+    </button>
+
     <!-- Dock: monogram trigger + issues pill -->
-    <div class="jg-dock">
+    <div class="jg-dock" x-show="!hidden">
         <button type="button" class="jg-trigger" @click="toggleMenu()"
                 :aria-expanded="menuOpen ? 'true' : 'false'" aria-haspopup="menu"
                 :title="triggerTitle" title="Debug tools (Alt+Shift+D)">
@@ -234,7 +240,7 @@ $nonceAttr = $nonce !== null ? ' nonce="' . $e($nonce) . '"' : '';
                     <button type="button" class="jg-switch" role="switch" :aria-checked="nativeBar ? 'true' : 'false'" @click="toggleNative()"><span></span></button>
                 </div>
                 <div class="jg-setting">
-                    <div><strong>Hide for this session</strong><p class="jg-muted">Bring it back with Alt+Shift+D.</p></div>
+                    <div><strong>Hide for this session</strong><p class="jg-muted">A small JG dot stays in the corner to bring it back (or Alt+Shift+D).</p></div>
                     <button type="button" class="jg-button" @click="hide()">Hide</button>
                 </div>
                 <div class="jg-setting">
