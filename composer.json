@@ -1,20 +1,62 @@
 {
-    "name": "juksgraphic/flight-debug",
-    "description": "Tracy debug panels for FlightPHP and Eloquent (development only).",
-    "type": "library",
+    "name": "juksgraphic/flightphp-debug",
+    "description": "Alpine debug bar, redacted Tracy panels, exception pages and log reader for FlightPHP and Eloquent.",
+    "keywords": [
+        "juksgraphic",
+        "flightphp",
+        "flight",
+        "tracy",
+        "debug-bar",
+        "eloquent",
+        "htmx",
+        "alpinejs"
+    ],
+    "homepage": "https://github.com/juksgraphic-LLC/flightphp-debug",
     "license": "MIT",
+    "authors": [
+        {
+            "name": "Kingsley",
+            "email": "kingsleyguillaume77@gmail.com",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/juksgraphic-LLC/flightphp-debug/issues",
+        "source": "https://github.com/juksgraphic-LLC/flightphp-debug"
+    },
     "require": {
         "php": "^8.4",
         "flightphp/core": "^3.18",
         "illuminate/database": "^12.0",
         "tracy/tracy": "^2.12"
     },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.75",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^13.1"
+    },
     "suggest": {
-        "flightphp/tracy-extensions": "Flight panels; its empty Database tab is replaced by this package"
+        "flightphp/tracy-extensions": "Flight panels; its Database, Request and Flight tabs are replaced by this package"
     },
     "autoload": {
         "psr-4": {
             "Juksgraphic\\FlightDebug\\": "src/"
         }
-    }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Juksgraphic\\FlightDebug\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "test-coverage": "vendor/bin/phpunit --coverage-html build/coverage",
+        "analyse": "vendor/bin/phpstan analyse",
+        "format": "vendor/bin/php-cs-fixer fix --config=.php-cs-fixer.dist.php --allow-risky=yes"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }

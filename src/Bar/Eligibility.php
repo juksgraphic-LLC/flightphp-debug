@@ -42,7 +42,7 @@ final class Eligibility
         $encoding = strtolower($response['content-encoding'] ?? '');
         $htmxFragment = ($request['hx-request'] ?? '') === 'true'
             && ($request['hx-boosted'] ?? '') !== 'true'
-            && !$this->isPageSwap($request, $body);
+            && ! $this->isPageSwap($request, $body);
 
         return match (true) {
             isset($response[strtolower(self::SKIP_HEADER)]) => self::SKIPPED,
@@ -50,7 +50,7 @@ final class Eligibility
             $htmxFragment => self::HTMX_PARTIAL,
             strtolower($request['x-requested-with'] ?? '') === 'xmlhttprequest' => self::AJAX,
             $status === 204 || ($status >= 300 && $status < 400) => self::STATUS,
-            !$this->isHtml($response['content-type'] ?? '') => self::NOT_HTML,
+            ! $this->isHtml($response['content-type'] ?? '') => self::NOT_HTML,
             str_contains(strtolower($response['content-disposition'] ?? ''), 'attachment') => self::ATTACHMENT,
             $encoding !== '' && $encoding !== 'identity' => self::ENCODED,
             str_contains($body, self::MARKER) => self::ALREADY_INJECTED,

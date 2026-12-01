@@ -46,7 +46,7 @@ final class FlightVarsPanel implements IBarPanel
     public function getPanel(): string
     {
         try {
-            $vars = (array) $this->app->get();
+            $vars = (array) $this->app->get(null);
             ksort($vars, SORT_NATURAL);
             $vars = $this->redactor->redact($vars);
             $error = null;

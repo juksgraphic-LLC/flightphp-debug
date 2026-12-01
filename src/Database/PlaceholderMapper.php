@@ -64,7 +64,7 @@ final class PlaceholderMapper
             if (in_array($pair, ["\\'", "''", '??'], true)) {
                 $i++;
             } elseif ($sql[$i] === "'") {
-                $inString = !$inString;
+                $inString = ! $inString;
             } elseif ($sql[$i] === '?' && $inString === false) {
                 $offsets[] = $i;
             }
@@ -113,6 +113,6 @@ final class PlaceholderMapper
             return [];
         }
 
-        return array_values(array_map('trim', explode(',', $match[1])));
+        return array_map('trim', explode(',', $match[1]));
     }
 }

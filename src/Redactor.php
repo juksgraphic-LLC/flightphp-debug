@@ -102,6 +102,7 @@ final class Redactor
         foreach ($data as $key => $value) {
             if (++$count > $this->maxItems) {
                 $safe['…'] = (count($data) - $this->maxItems) . ' more items';
+
                 break;
             }
 

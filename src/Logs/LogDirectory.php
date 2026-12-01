@@ -87,7 +87,7 @@ final class LogDirectory
 
         usort($items, static fn (array $a, array $b): int => [$b['time'], $b['hash']] <=> [$a['time'], $a['hash']]);
 
-        return array_values($items);
+        return $items;
     }
 
     /**

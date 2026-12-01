@@ -23,7 +23,7 @@ final class ExceptionLogger extends Logger
      * Build the logger.
      *
      * @param string|null       $directory  Log directory
-     * @param string|array|null $email      Error notification email
+     * @param string|list<string>|null $email Error notification email
      * @param BlueScreen|null   $blueScreen Tracy BlueScreen (with scrubber)
      * @param ExceptionPage     $page       Kit exception page
      * @param RequestScrubber|null $urls    Masks URL secrets while writing

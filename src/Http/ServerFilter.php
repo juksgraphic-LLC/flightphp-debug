@@ -40,7 +40,7 @@ final class ServerFilter
     {
         $env = getenv();
 
-        return new self([...array_keys($_ENV), ...array_keys(is_array($env) ? $env : [])]);
+        return new self([...array_keys($_ENV), ...array_keys($env)]);
     }
 
     /**

@@ -195,12 +195,12 @@ final class DebugServiceProvider
     public static function registerAssets(): void
     {
         $css = realpath(self::THEME_FILE);
-        if ($css !== false && !in_array($css, Debugger::$customCssFiles, true)) {
+        if ($css !== false && ! in_array($css, Debugger::$customCssFiles, true)) {
             Debugger::$customCssFiles[] = $css;
         }
 
         $js = realpath(self::HTMX_FILE);
-        if ($js !== false && !in_array($js, Debugger::$customJsFiles, true)) {
+        if ($js !== false && ! in_array($js, Debugger::$customJsFiles, true)) {
             Debugger::$customJsFiles[] = $js;
         }
     }

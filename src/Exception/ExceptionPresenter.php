@@ -102,13 +102,13 @@ final class ExceptionPresenter
             $vendor = $file === '' || $this->isVendor($file);
             $source = null;
 
-            if (!$vendor && $withSource < self::SOURCE_FRAMES) {
+            if (! $vendor && $withSource < self::SOURCE_FRAMES) {
                 $source = $this->source($file, $line);
                 $withSource++;
             }
 
             $frames[] = [
-                'call' => ($frame['class'] ?? '') . ($frame['type'] ?? '') . ($frame['function'] ?? '') . '()',
+                'call' => ($frame['class'] ?? '') . ($frame['type'] ?? '') . $frame['function'] . '()',
                 'location' => $file !== '' ? $this->relative($file) . ':' . $line : 'internal function',
                 'editor' => $file !== '' ? $this->editorUri($file, $line) : null,
                 'vendor' => $vendor,
@@ -133,6 +133,7 @@ final class ExceptionPresenter
         }
 
         $route = null;
+
         try {
             $executed = $this->app->router()->executedRoute;
             $route = $executed instanceof Route ? $executed->pattern : null;
@@ -176,7 +177,7 @@ final class ExceptionPresenter
      */
     private function source(string $file, int $line): ?string
     {
-        if ($file === '' || $line < 1 || !is_file($file)) {
+        if ($file === '' || $line < 1 || ! is_file($file)) {
             return null;
         }
 

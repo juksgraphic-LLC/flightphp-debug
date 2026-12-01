@@ -1,6 +1,6 @@
 /*
 |--------------------------------------------------------------------------
-| juksgraphic/flight-debug — exception page behavior
+| juksgraphic/flightphp-debug — exception page behavior
 |--------------------------------------------------------------------------
 | Standalone page (often opened from app/log/ without a server): no Alpine,
 | no CDN. Theme: saved choice, then the kit's "theme" key, then the OS.

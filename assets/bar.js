@@ -1,6 +1,6 @@
 /*
 |--------------------------------------------------------------------------
-| juksgraphic/flight-debug — Alpine debug bar (Next.js-style dev tools)
+| juksgraphic/flightphp-debug — Alpine debug bar (Next.js-style dev tools)
 |--------------------------------------------------------------------------
 | Uses the page's Alpine instance (no second copy). Registered on
 | "alpine:init", or immediately if Alpine is already loaded.

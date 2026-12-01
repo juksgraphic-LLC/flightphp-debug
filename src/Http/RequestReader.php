@@ -84,7 +84,7 @@ final class RequestReader
      */
     public function redactUri(string $uri): string
     {
-        $hasPath = str_contains($uri, '?') || str_starts_with($uri, '/') || !str_contains($uri, '=');
+        $hasPath = str_contains($uri, '?') || str_starts_with($uri, '/') || ! str_contains($uri, '=');
         [$path, $query] = $hasPath ? array_pad(explode('?', $uri, 2), 2, null) : ['', $uri];
 
         if ($query === null || $query === '') {
@@ -163,7 +163,7 @@ final class RequestReader
         $safe = [];
 
         foreach ($files as $field => $file) {
-            if (!is_array($file)) {
+            if (! is_array($file)) {
                 continue;
             }
 

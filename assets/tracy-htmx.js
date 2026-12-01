@@ -1,6 +1,6 @@
 /*
 |--------------------------------------------------------------------------
-| juksgraphic/flight-debug — Tracy bar survives htmx body swaps
+| juksgraphic/flightphp-debug — Tracy bar survives htmx body swaps
 |--------------------------------------------------------------------------
 | Loaded by Tracy through Debugger::$customJsFiles, after Tracy's own code
 | and before Tracy.Debug.init() runs.

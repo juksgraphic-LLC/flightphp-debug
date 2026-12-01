@@ -111,7 +111,7 @@ final class LogReader
 
             foreach ($chunk['lines'] as $line) {
                 $entry = $this->parser->parse($line, $level);
-                if (!$query->matchesIgnoringLevel($entry)) {
+                if (! $query->matchesIgnoringLevel($entry)) {
                     continue;
                 }
                 $counts[$level]++;

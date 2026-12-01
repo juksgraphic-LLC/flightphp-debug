@@ -162,6 +162,7 @@ final class SnapshotBuilder
         foreach ($sections as $title => $rows) {
             if ($rows === []) {
                 $empty[] = $title;
+
                 continue;
             }
 
@@ -178,7 +179,7 @@ final class SnapshotBuilder
      */
     private function appTab(): array
     {
-        $vars = (array) $this->app->get();
+        $vars = (array) $this->app->get(null);
         ksort($vars, SORT_NATURAL);
         $vars = $this->redactor->redact($vars);
 

@@ -1,4 +1,8 @@
-# juksgraphic/flight-debug
+# juksgraphic/flightphp-debug
+
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/juksgraphic/flightphp-debug.svg?style=flat-square)](https://packagist.org/packages/juksgraphic/flightphp-debug)
+[![Tests](https://img.shields.io/github/actions/workflow/status/juksgraphic-LLC/flightphp-debug/run-tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/juksgraphic-LLC/flightphp-debug/actions/workflows/run-tests.yml)
+[![Total Downloads](https://img.shields.io/packagist/dt/juksgraphic/flightphp-debug.svg?style=flat-square)](https://packagist.org/packages/juksgraphic/flightphp-debug)
 
 Development-only debug tools for FlightPHP + Eloquent + htmx + Alpine.js:
 
@@ -163,13 +167,14 @@ Shows `$app->get()`, redacted recursively. For example, `config.database.passwor
   - Masked: `password = ?`, `SET token = ?`, `INSERT (…, remember_token)`.
   - Values longer than `maxValueLength` are truncated.
 
-## Installation (already done in the starter kit)
+## Requirements
 
-`composer.json`:
+PHP 8.4+, `flightphp/core` ^3.18, `illuminate/database` ^12 and `tracy/tracy` ^2.12.
 
-```json
-"repositories": [{ "type": "path", "url": "packages/juksgraphic/flight-debug" }],
-"require": { "juksgraphic/flight-debug": "@dev" }
+## Installation
+
+```bash
+composer require juksgraphic/flightphp-debug
 ```
 
 The package is required in **every environment**. What it activates depends on Tracy's mode.
@@ -314,8 +319,29 @@ shutdown ─▶ Tracy renders the bar ─▶ DatabasePanel = snapshot + later qu
 - Tracy's bar loader script reuses the current page URL, query string included. This is the URL already in the address bar.
 - BlueScreen files written **before** installing the package may still contain secrets. Check `app/log/exception--*`.
 
-## Tests
+## Testing
 
 ```bash
-./vendor/bin/phpunit --testsuite "Flight Debug Package"
+composer test      # PHPUnit
+composer analyse   # PHPStan
+composer format    # PHP CS Fixer
 ```
+
+## Working on the package from an app
+
+Point the app at a local clone with a temporary path repository. Do not commit it:
+
+```bash
+composer config repositories.flightphp-debug path ../flightphp-debug
+composer require juksgraphic/flightphp-debug:@dev
+```
+
+Revert with `composer config --unset repositories.flightphp-debug` and `composer require juksgraphic/flightphp-debug:^0.1`.
+
+## Changelog
+
+See [CHANGELOG](CHANGELOG.md).
+
+## License
+
+The MIT License (MIT). See [License File](LICENSE.md).

@@ -51,8 +51,9 @@ final class ExceptionScreen
      */
     public function handle(Throwable $exception): void
     {
-        if (!$this->canRender()) {
+        if (! $this->canRender()) {
             $this->tracyFallback($exception);
+
             return;
         }
 
@@ -62,7 +63,7 @@ final class ExceptionScreen
             $html = $this->page->renderScreen($exception, $logFile, $this->tracyHtml($exception, $logFile));
 
             Debugger::removeOutputBuffers(errorOccurred: true);
-            if (!headers_sent()) {
+            if (! headers_sent()) {
                 http_response_code(500);
                 header('Content-Type: text/html; charset=UTF-8');
             }
@@ -94,7 +95,7 @@ final class ExceptionScreen
     {
         $htmxFragment = isset($_SERVER['HTTP_HX_REQUEST']) && ($_SERVER['HTTP_HX_BOOSTED'] ?? '') !== 'true';
 
-        return PHP_SAPI !== 'cli' && !$htmxFragment && Helpers::isHtmlMode();
+        return PHP_SAPI !== 'cli' && ! $htmxFragment && Helpers::isHtmlMode();
     }
 
     /**
@@ -129,6 +130,7 @@ final class ExceptionScreen
         }
 
         ob_start();
+
         try {
             $this->urls->run(static function () use ($exception): void {
                 Debugger::getBlueScreen()->render($exception);

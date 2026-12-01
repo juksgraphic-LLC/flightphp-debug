@@ -31,6 +31,7 @@ final class TemplateRenderer
         return (static function (string $__file, array $__vars): string {
             extract($__vars, EXTR_SKIP);
             ob_start();
+
             try {
                 require $__file;
             } finally {
