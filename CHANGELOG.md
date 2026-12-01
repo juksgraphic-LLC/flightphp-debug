@@ -2,6 +2,13 @@
 
 All notable changes to `flightphp-debug` will be documented in this file.
 
+## v0.1.5 - 2026-12-01
+
+- Redacted **Response** panel replaces tracy-extensions' one: colored status tab, reason phrase, redacted headers
+  (`Set-Cookie`), body preview (JSON pretty-printed and redacted), readable in dark mode.
+- Status colors by group (2xx, 3xx, 4xx, 5xx) in the Tracy bar and the JG bar.
+- Dark mode fix for the light-grey `<pre>` blocks of the remaining tracy-extensions panels.
+
 ## v0.1.4 - 2026-12-01
 
 - `DebugConfig(errorPage: ...)`: production 500 page for Flight-handled exceptions, sent after logging.
