@@ -112,6 +112,24 @@ final class Redactor
     }
 
     /**
+     * Mask "key=value" pairs in free text.
+     *
+     * Covers query strings in URLs and log messages,
+     * e.g. "?token=abc" or "password=secret".
+     *
+     * @param string $text Free text such as a log line
+     * @return string
+     */
+    public function redactText(string $text): string
+    {
+        return (string) preg_replace_callback(
+            '/(?<![\w.-])([\w.\-\[\]]+)=([^&\s"\'<>]+)/u',
+            fn (array $m): string => $this->isSensitive(rtrim($m[1], '[]')) ? $m[1] . '=' . self::MASK : $m[0],
+            $text,
+        );
+    }
+
+    /**
      * Count masked values in redacted data.
      *
      * @param array<array-key, mixed> $data Output of redact()

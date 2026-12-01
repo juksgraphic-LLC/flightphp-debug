@@ -28,7 +28,9 @@ use Juksgraphic\FlightDebug\Tracy\DatabasePanel;
 use Juksgraphic\FlightDebug\Tracy\FlightVarsPanel;
 use Juksgraphic\FlightDebug\Tracy\RequestPanel;
 use Juksgraphic\FlightDebug\Tracy\TemplateRenderer;
+use Throwable;
 use Tracy\Debugger;
+use Tracy\ILogger;
 
 /**
  * Package entry point, wires everything.
@@ -109,32 +111,78 @@ final class DebugServiceProvider
 
         if ($this->config->exceptionPage) {
             $page = new ExceptionPage(new ExceptionPresenter($redactor, $requestReader, $app, $this->config->basePath), $renderer);
-            $this->replaceExceptionDisplay($app, $page, new RequestScrubber($requestReader));
+            $urls = new RequestScrubber($requestReader);
+            $this->installLogger($page, $urls);
+
+            // Uncaught exceptions must reach our screen, not Flight's
+            $app->set('flight.handle_errors', false);
+            (new ExceptionScreen($page, $urls))->install();
         }
     }
 
     /**
-     * Kit exception page in logs and browser.
+     * Production: protect logs only.
      *
-     * Tracy still captures and logs everything: only the
-     * written file and the dev screen change.
+     * No bar, no panels, no exception screen. Exception files
+     * use the kit page, URL secrets are masked, and Flight's
+     * uncaught exceptions are logged through Tracy.
      *
-     * @param Engine          $app  Flight application
+     * @param Engine $app Flight application
+     * @return void
+     */
+    public function protectLogs(Engine $app): void
+    {
+        $keys = $this->config->sensitiveKeys();
+        $redactor = new Redactor($keys, $this->config->maxValueLength);
+        $requestReader = new RequestReader($app, $redactor, ServerFilter::fromEnvironment());
+
+        $this->protectTracy($keys, $redactor);
+
+        if ($this->config->exceptionPage) {
+            $page = new ExceptionPage(new ExceptionPresenter($redactor, $requestReader, $app, $this->config->basePath), new TemplateRenderer());
+            $this->installLogger($page, new RequestScrubber($requestReader));
+        }
+
+        $this->logFlightErrors($app);
+    }
+
+    /**
+     * Kit exception page in log files.
+     *
      * @param ExceptionPage   $page Kit exception page
      * @param RequestScrubber $urls Masks URL secrets for Tracy
      * @return void
      */
-    private function replaceExceptionDisplay(Engine $app, ExceptionPage $page, RequestScrubber $urls): void
+    private function installLogger(ExceptionPage $page, RequestScrubber $urls): void
     {
         $logger = new ExceptionLogger(Debugger::$logDirectory, Debugger::$email, Debugger::getBlueScreen(), $page, $urls);
         // Same binding as Tracy's default logger
         $logger->directory = &Debugger::$logDirectory;
         $logger->email = &Debugger::$email;
         Debugger::setLogger($logger);
+    }
 
-        // Uncaught exceptions must reach our handler, not Flight's
-        $app->set('flight.handle_errors', false);
-        (new ExceptionScreen($page, $urls))->install();
+    /**
+     * Log Flight-handled exceptions through Tracy.
+     *
+     * With flight.handle_errors on, Flight catches route exceptions
+     * and only calls error_log(): they never reached app/log.
+     * The default 500 response and "flight.error" event are kept.
+     *
+     * @param Engine $app Flight application
+     * @return void
+     */
+    private function logFlightErrors(Engine $app): void
+    {
+        $app->map('error', static function (Throwable $exception) use ($app): void {
+            try {
+                Debugger::log($exception, ILogger::EXCEPTION);
+            } catch (Throwable) {
+                // Logging must never hide the original error
+            }
+
+            $app->_error($exception);
+        });
     }
 
     /**

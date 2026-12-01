@@ -20,6 +20,12 @@
 	}
 
 	function initialTheme() {
+		// "#theme=dark" from an embedding page (sandboxed frames have no storage)
+		const fromHash = (window.location.hash.match(/theme=(dark|light)/) || [])[1];
+		if (fromHash) {
+			return fromHash;
+		}
+
 		const saved = read(KEY) || read('theme');
 		if (saved === 'dark' || saved === 'light') {
 			return saved;
@@ -28,6 +34,11 @@
 	}
 
 	root.dataset.theme = initialTheme();
+
+	// An embedding page may set "#theme=" after load (hash change, no reload)
+	window.addEventListener('hashchange', () => {
+		root.dataset.theme = initialTheme();
+	});
 
 	document.addEventListener('click', (event) => {
 		const theme = event.target.closest('[data-jgx-theme]');

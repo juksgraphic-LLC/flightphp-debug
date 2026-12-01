@@ -11,6 +11,10 @@ final class Eligibility
 {
     public const string MARKER = '<!-- jg-debug-bar -->';
 
+    /** Response header opting a page out of the bar. */
+    public const string SKIP_HEADER = 'X-JG-Debug-Skip';
+
+    public const string SKIPPED = 'skipped';
     public const string HEAD = 'head';
     public const string HTMX_PARTIAL = 'htmx-partial';
     public const string AJAX = 'ajax';
@@ -41,6 +45,7 @@ final class Eligibility
             && !$this->isPageSwap($request, $body);
 
         return match (true) {
+            isset($response[strtolower(self::SKIP_HEADER)]) => self::SKIPPED,
             strtoupper($method) === 'HEAD' => self::HEAD,
             $htmxFragment => self::HTMX_PARTIAL,
             strtolower($request['x-requested-with'] ?? '') === 'xmlhttprequest' => self::AJAX,

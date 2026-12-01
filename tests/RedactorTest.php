@@ -117,6 +117,18 @@ final class RedactorTest extends TestCase
     }
 
     #[Test]
+    public function redactsKeyValuePairsInText(): void
+    {
+        $redactor = new Redactor((new DebugConfig())->sensitiveKeys());
+
+        self::assertSame(
+            'GET /reset?token=' . Redactor::MASK . '&page=2 failed for password=' . Redactor::MASK . ' user=ada',
+            $redactor->redactText('GET /reset?token=abc&page=2 failed for password=hunter2 user=ada'),
+        );
+        self::assertSame('a == b, x=1', $redactor->redactText('a == b, x=1'));
+    }
+
+    #[Test]
     public function countsMaskedValues(): void
     {
         $safe = $this->redactor->redact(['password' => 'a', 'nested' => ['token' => 'b', 'name' => 'c']]);

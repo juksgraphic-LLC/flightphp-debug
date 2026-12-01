@@ -47,6 +47,7 @@ final class EligibilityTest extends TestCase
     public static function refusals(): array
     {
         return [
+            'opted out' => ['GET', [], 200, [Eligibility::SKIP_HEADER => '1'], self::PAGE, Eligibility::SKIPPED],
             'HEAD request' => ['HEAD', [], 200, [], self::PAGE, Eligibility::HEAD],
             'htmx fragment' => ['GET', ['Hx-Request' => 'true'], 200, [], '<tr><td>row</td></tr></body>', Eligibility::HTMX_PARTIAL],
             'classic AJAX' => ['GET', ['X-Requested-With' => 'XMLHttpRequest'], 200, [], self::PAGE, Eligibility::AJAX],

@@ -124,7 +124,7 @@ Limits:
   screen. Their log file still uses the kit page.
 - Exception **messages** are shown as is: a message built with a secret (for example a SQL error with values) is not
   redacted, in this page or in Tracy.
-- Dev only: in production the package is not installed, and Tracy's default logger is used.
+- In production (`protectLogs()`), only the log file uses the kit page. Visitors still get Flight's generic 500 page.
 
 ## Redacted Tracy panels
 
@@ -169,8 +169,10 @@ Shows `$app->get()`, redacted recursively. For example, `config.database.passwor
 
 ```json
 "repositories": [{ "type": "path", "url": "packages/juksgraphic/flight-debug" }],
-"require-dev": { "juksgraphic/flight-debug": "@dev" }
+"require": { "juksgraphic/flight-debug": "@dev" }
 ```
+
+The package is required in **every environment**. What it activates depends on Tracy's mode.
 
 `app/config/services/debugger.php`, in two places:
 
@@ -183,14 +185,54 @@ if (ENVIRONMENT === 'development' && class_exists(DebugServiceProvider::class)) 
 Debugger::enable(/* ... */);
 
 // 2. AFTER Debugger::enable()
-if (Debugger::$productionMode === false && class_exists(DebugServiceProvider::class)) {
-    (new DebugServiceProvider(new DebugConfig(slowQueryMs: 100.0, basePath: PROJECT_ROOT)))
-        ->register($app, $app->capsule()->getConnection());
+if (class_exists(DebugServiceProvider::class)) {
+    $debug = new DebugServiceProvider(new DebugConfig(slowQueryMs: 100.0, basePath: PROJECT_ROOT));
+
+    Debugger::$productionMode === false
+        ? $debug->register($app, $app->capsule()->getConnection()) // development: everything
+        : $debug->protectLogs($app);                                // production: log protection only
 }
 ```
 
-The package is a dev dependency. `composer install --no-dev` does not install
-it, and the `class_exists()` guard keeps production booting normally.
+| | Development (`register()`) | Production (`protectLogs()`) |
+|---|---|---|
+| JG debug bar, redacted Tracy panels, Tracy theme | ✅ | — |
+| Kit exception page **on screen** | ✅ | — (Flight's generic 500 page) |
+| Kit exception page **in `app/log`** + Tracy's file | ✅ | ✅ |
+| URL secrets masked in Tracy files and `exception.log` | ✅ | ✅ |
+| BlueScreen scrubber | ✅ | ✅ |
+| Flight-handled exceptions logged through Tracy | (Tracy handles them) | ✅ (`Flight::map('error')`, default 500 response and `flight.error` event kept) |
+
+Before `protectLogs()`, exceptions caught by Flight in production (`flight.handle_errors = true`) only went to
+`error_log()`. They never reached `app/log`.
+
+## Log explorer (read-only)
+
+`Logs\LogReader` reads Tracy's log directory for an admin page. The starter kit uses it at
+`/admin/monitoring/logs` (`super-admin`).
+
+```php
+$reader = LogReader::forDirectory(Debugger::$logDirectory, new DebugConfig(basePath: PROJECT_ROOT));
+
+$result = $reader->read(LogQuery::fromArray($_GET)); // entries, total, levelCounts, page, truncated
+$reader->exceptions();                               // logged exceptions with titles, newest first
+$reader->exceptionFile($name);                       // whitelisted path or null
+```
+
+- **Whitelist only:** level files (`critical/exception/error/warning/info/debug.log`) and
+  `{level}--{date}--{time}--{hash}[--tracy].html`. A requested name is never concatenated to a path: it must match the
+  pattern and exist (`../`, `exception.log` and other names give `null`).
+- **Bounded memory:** files are read backwards in 64 KB chunks. Only the last 5,000 lines per file are scanned, and the
+  result says so (`truncated`).
+- **Redacted:** `key=value` secrets in messages and URLs (`password=`, `?token=`…) are masked, and the project root is
+  stripped from paths.
+- **Tolerant:** malformed lines are kept and shown as is.
+- **Read-only:** nothing is ever written, moved or deleted.
+- `LogQuery::fromArray()` validates raw input: unknown level or source, odd page sizes and invalid dates fall back to
+  safe defaults.
+- Serving an exception page: send it with `Content-Security-Policy: sandbox allow-scripts` and the
+  `X-JG-Debug-Skip` header (the JG bar is never injected into it). Show it in an `<iframe sandbox="allow-scripts">`.
+  The page accepts `#theme=dark|light`, because a sandboxed frame cannot read the parent's storage.
 
 ## Theme
 
