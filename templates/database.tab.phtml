@@ -8,15 +8,14 @@ declare(strict_types=1);
  * @var \Closure(mixed): string $e
  */
 
-$color = ($error !== null || $report?->hasIssues()) ? '#c62828' : '#2e5c99';
-$label = match (true) {
-    $error !== null => 'SQL unavailable',
-    default => sprintf('%d %s / %s ms', $report->count(), $report->count() === 1 ? 'query' : 'queries', number_format($report->totalMs, 1)),
-};
+$alert = $error !== null || $report?->hasIssues() === true;
+$label = $error !== null
+    ? 'SQL unavailable'
+    : sprintf('%d %s · %s ms', $report->count(), $report->count() === 1 ? 'query' : 'queries', number_format($report->totalMs, 1));
 ?>
-<span title="Eloquent queries">
-    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-        <path fill="<?= $e($color) ?>" d="M8 1C4.7 1 2 2.1 2 3.5v9C2 13.9 4.7 15 8 15s6-1.1 6-2.5v-9C14 2.1 11.3 1 8 1zm0 1.5c2.8 0 4.5.9 4.5 1s-1.7 1-4.5 1-4.5-.9-4.5-1 1.7-1 4.5-1zM3.5 6c1.1.6 2.7 1 4.5 1s3.4-.4 4.5-1v2.5c0 .1-1.7 1-4.5 1s-4.5-.9-4.5-1V6zm0 4.5c1.1.6 2.7 1 4.5 1s3.4-.4 4.5-1v2c0 .1-1.7 1-4.5 1s-4.5-.9-4.5-1v-2z"/>
+<span title="Eloquent queries" class="jg-tab<?= $alert ? ' jg-tab--alert' : '' ?>">
+    <svg class="jg-tab-icon" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+        <path fill="currentColor" d="M8 1C4.7 1 2 2.1 2 3.5v9C2 13.9 4.7 15 8 15s6-1.1 6-2.5v-9C14 2.1 11.3 1 8 1zm0 1.5c2.8 0 4.5.9 4.5 1s-1.7 1-4.5 1-4.5-.9-4.5-1 1.7-1 4.5-1zM3.5 6c1.1.6 2.7 1 4.5 1s3.4-.4 4.5-1v2.5c0 .1-1.7 1-4.5 1s-4.5-.9-4.5-1V6zm0 4.5c1.1.6 2.7 1 4.5 1s3.4-.4 4.5-1v2c0 .1-1.7 1-4.5 1s-4.5-.9-4.5-1v-2z"/>
     </svg>
     <span class="tracy-label"><?= $e($label) ?></span>
 </span>

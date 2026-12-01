@@ -6,10 +6,17 @@ namespace Juksgraphic\FlightDebug;
 
 use flight\Engine;
 use Illuminate\Database\Connection;
+use Juksgraphic\FlightDebug\Bar\BarInjector;
+use Juksgraphic\FlightDebug\Bar\DebugBar;
+use Juksgraphic\FlightDebug\Bar\Eligibility;
+use Juksgraphic\FlightDebug\Bar\IssueCollector;
+use Juksgraphic\FlightDebug\Bar\SnapshotBuilder;
+use Juksgraphic\FlightDebug\Bar\ValueRenderer;
 use Juksgraphic\FlightDebug\Database\PlaceholderMapper;
 use Juksgraphic\FlightDebug\Database\QueryAnalyzer;
 use Juksgraphic\FlightDebug\Database\QueryFormatter;
 use Juksgraphic\FlightDebug\Database\QueryLogReader;
+use Juksgraphic\FlightDebug\Database\SqlHighlighter;
 use Juksgraphic\FlightDebug\Http\RequestReader;
 use Juksgraphic\FlightDebug\Http\ServerFilter;
 use Juksgraphic\FlightDebug\Tracy\DatabasePanel;
@@ -23,6 +30,12 @@ use Tracy\Debugger;
  */
 final class DebugServiceProvider
 {
+    /** Kit-styled CSS appended to Tracy's assets. */
+    public const string THEME_FILE = __DIR__ . '/../assets/tracy-theme.css';
+
+    /** Keeps the bar alive across htmx swaps. */
+    public const string HTMX_FILE = __DIR__ . '/../assets/tracy-htmx.js';
+
     /**
      * Build the provider.
      *
@@ -33,7 +46,21 @@ final class DebugServiceProvider
     }
 
     /**
-     * Register panels and hooks.
+     * Prepare Tracy before it is enabled.
+     *
+     * Hides Tracy's bar unless the bar's
+     * "Tracy bar" preference cookie is on.
+     *
+     * @return void
+     */
+    public static function beforeEnable(): void
+    {
+        self::registerAssets();
+        Debugger::$showBar = ($_COOKIE[DebugConfig::NATIVE_BAR_COOKIE] ?? '') === '1';
+    }
+
+    /**
+     * Register panels, hooks and the bar.
      *
      * Call only in development, after Debugger::enable().
      * Same panel ids replace tracy-extensions' unsafe panels.
@@ -47,57 +74,73 @@ final class DebugServiceProvider
         $keys = $this->config->sensitiveKeys();
         $redactor = new Redactor($keys, $this->config->maxValueLength);
         $renderer = new TemplateRenderer();
-        $bar = Debugger::getBar();
+        $requestReader = new RequestReader($app, $redactor, ServerFilter::fromEnvironment());
 
-        $bar->addPanel($this->databasePanel($app, $connection, $redactor, $renderer), $this->config->databasePanelId);
-        $bar->addPanel(
-            new RequestPanel(new RequestReader($app, $redactor, ServerFilter::fromEnvironment()), $renderer),
-            $this->config->requestPanelId,
-        );
+        $queries = new QueryLogReader($connection);
+        $queries->enable();
+        $analyzer = new QueryAnalyzer($this->config->slowQueryMs);
+        $formatter = new QueryFormatter($connection, $redactor, new PlaceholderMapper());
+        $highlighter = new SqlHighlighter();
+
+        $bar = Debugger::getBar();
+        $bar->addPanel(new DatabasePanel($queries, $analyzer, $formatter, $highlighter, $renderer), $this->config->databasePanelId);
+        $bar->addPanel(new RequestPanel($requestReader, $renderer), $this->config->requestPanelId);
         $bar->addPanel(new FlightVarsPanel($app, $redactor, $renderer), $this->config->flightPanelId);
 
+        $debugBar = $this->config->injectBar
+            ? new DebugBar(
+                $app,
+                new Eligibility(),
+                new BarInjector(),
+                new SnapshotBuilder($app, $queries, $analyzer, $formatter, $highlighter, $requestReader, $redactor, new ValueRenderer(), new IssueCollector($this->config->basePath)),
+                $renderer,
+                $this->config->cspNonceKey,
+            )
+            : null;
+
+        $this->hookResponse($app, $queries, $debugBar);
         $this->protectTracy($keys, $redactor);
+        self::registerAssets();
     }
 
     /**
-     * Build the SQL panel and its snapshot hook.
+     * Add theme and htmx fix to Tracy.
      *
-     * @param Engine           $app        Flight application
-     * @param Connection       $connection Eloquent connection
-     * @param Redactor         $redactor   Masks sensitive values
-     * @param TemplateRenderer $renderer   Template renderer
-     * @return DatabasePanel
-     */
-    private function databasePanel(Engine $app, Connection $connection, Redactor $redactor, TemplateRenderer $renderer): DatabasePanel
-    {
-        $reader = new QueryLogReader($connection);
-        $reader->enable();
-        $this->captureBeforeSend($app, $reader);
-
-        return new DatabasePanel(
-            $reader,
-            new QueryAnalyzer($this->config->slowQueryMs),
-            new QueryFormatter($connection, $redactor, new PlaceholderMapper()),
-            $renderer,
-        );
-    }
-
-    /**
-     * Snapshot the log before APM flushes it.
+     * Call before Debugger::enable(): Tracy serves its assets there.
      *
-     * Hooked per request: Flight recreates the response in worker mode.
-     *
-     * @param Engine         $app    Flight application
-     * @param QueryLogReader $reader Reader to snapshot
      * @return void
      */
-    private function captureBeforeSend(Engine $app, QueryLogReader $reader): void
+    public static function registerAssets(): void
     {
-        $app->onEvent('flight.request.received', static function () use ($app, $reader): void {
-            $app->response()->addResponseBodyCallback(static function (string $body) use ($reader): string {
-                $reader->capture();
+        $css = realpath(self::THEME_FILE);
+        if ($css !== false && !in_array($css, Debugger::$customCssFiles, true)) {
+            Debugger::$customCssFiles[] = $css;
+        }
 
-                return $body;
+        $js = realpath(self::HTMX_FILE);
+        if ($js !== false && !in_array($js, Debugger::$customJsFiles, true)) {
+            Debugger::$customJsFiles[] = $js;
+        }
+    }
+
+    /**
+     * Snapshot SQL, then inject the bar.
+     *
+     * Runs before the body is sent, so before APM flushes
+     * the query log. Hooked per request for worker mode.
+     *
+     * @param Engine         $app      Flight application
+     * @param QueryLogReader $queries  Reader to snapshot
+     * @param DebugBar|null  $debugBar Bar to inject, if enabled
+     * @return void
+     */
+    private function hookResponse(Engine $app, QueryLogReader $queries, ?DebugBar $debugBar): void
+    {
+        $app->onEvent('flight.request.received', static function () use ($app, $queries, $debugBar): void {
+            $app->response()->addResponseBodyCallback(static function (string $body) use ($queries, $debugBar): string {
+                $queries->capture();
+
+                return $debugBar !== null ? $debugBar->handle($body) : $body;
             });
         });
     }

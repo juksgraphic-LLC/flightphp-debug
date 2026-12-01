@@ -22,6 +22,9 @@ final readonly class DebugConfig
     public const string TRACY_REQUEST_PANEL_ID = 'flight\debug\tracy\RequestExtension';
     public const string TRACY_FLIGHT_PANEL_ID = 'flight\debug\tracy\FlightPanelExtension';
 
+    /** Cookie set by the bar to show Tracy's bar. */
+    public const string NATIVE_BAR_COOKIE = 'jg_debug_tracy';
+
     /**
      * Build the configuration.
      *
@@ -31,6 +34,9 @@ final readonly class DebugConfig
      * @param string   $databasePanelId    Tracy slot for SQL panel
      * @param string   $requestPanelId     Tracy slot for Request panel
      * @param string   $flightPanelId      Tracy slot for Flight panel
+     * @param bool     $injectBar          Inject the Alpine debug bar
+     * @param string|null $basePath        Prefix stripped from file paths
+     * @param string   $cspNonceKey        Flight var holding the CSP nonce
      */
     public function __construct(
         public float $slowQueryMs = 100.0,
@@ -39,6 +45,9 @@ final readonly class DebugConfig
         public string $databasePanelId = self::TRACY_DATABASE_PANEL_ID,
         public string $requestPanelId = self::TRACY_REQUEST_PANEL_ID,
         public string $flightPanelId = self::TRACY_FLIGHT_PANEL_ID,
+        public bool $injectBar = true,
+        public ?string $basePath = null,
+        public string $cspNonceKey = 'csp_nonce',
     ) {
     }
 

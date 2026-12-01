@@ -78,7 +78,7 @@ final class DebugServiceProviderTest extends TestCase
 
         self::assertStringContainsString('3 queries', $panel->getTab());
         $html = $panel->getPanel();
-        self::assertStringContainsString('1 repeated (possible N+1)', $html);
+        self::assertStringContainsString('1 repeated · possible N+1', $html);
         self::assertStringContainsString('Same SQL executed 2×', $html);
         self::assertStringNotContainsString('<script', $html);
     }

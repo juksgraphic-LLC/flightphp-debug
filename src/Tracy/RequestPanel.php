@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Juksgraphic\FlightDebug\Tracy;
 
 use Juksgraphic\FlightDebug\Http\RequestReader;
+use Juksgraphic\FlightDebug\Redactor;
 use Throwable;
 use Tracy\IBarPanel;
 
@@ -56,6 +57,10 @@ final class RequestPanel implements IBarPanel
             $error = $e;
         }
 
-        return $this->renderer->render('request.panel.phtml', ['sections' => $sections, 'error' => $error]);
+        return $this->renderer->render('request.panel.phtml', [
+            'sections' => $sections,
+            'masked' => Redactor::countMasked($sections),
+            'error' => $error,
+        ]);
     }
 }

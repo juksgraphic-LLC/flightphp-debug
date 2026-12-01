@@ -8,6 +8,7 @@ use Juksgraphic\FlightDebug\Database\QueryAnalyzer;
 use Juksgraphic\FlightDebug\Database\QueryFormatter;
 use Juksgraphic\FlightDebug\Database\QueryLogReader;
 use Juksgraphic\FlightDebug\Database\QueryReport;
+use Juksgraphic\FlightDebug\Database\SqlHighlighter;
 use Throwable;
 use Tracy\IBarPanel;
 
@@ -25,13 +26,15 @@ final class DatabasePanel implements IBarPanel
      *
      * @param QueryLogReader   $reader    Query source
      * @param QueryAnalyzer    $analyzer  Totals and warnings
-     * @param QueryFormatter   $formatter Redacted SQL output
-     * @param TemplateRenderer $renderer  Template renderer
+     * @param QueryFormatter   $formatter   Redacted SQL output
+     * @param SqlHighlighter   $highlighter SQL to highlighted HTML
+     * @param TemplateRenderer $renderer    Template renderer
      */
     public function __construct(
         private readonly QueryLogReader $reader,
         private readonly QueryAnalyzer $analyzer,
         private readonly QueryFormatter $formatter,
+        private readonly SqlHighlighter $highlighter,
         private readonly TemplateRenderer $renderer,
     ) {
     }
@@ -71,6 +74,11 @@ final class DatabasePanel implements IBarPanel
             }
         }
 
-        return ['report' => $this->report, 'error' => $this->error, 'formatter' => $this->formatter];
+        return [
+            'report' => $this->report,
+            'error' => $this->error,
+            'formatter' => $this->formatter,
+            'highlighter' => $this->highlighter,
+        ];
     }
 }

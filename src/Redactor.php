@@ -112,6 +112,24 @@ final class Redactor
     }
 
     /**
+     * Count masked values in redacted data.
+     *
+     * @param array<array-key, mixed> $data Output of redact()
+     * @return int
+     */
+    public static function countMasked(array $data): int
+    {
+        $count = 0;
+        array_walk_recursive($data, static function (mixed $value) use (&$count): void {
+            if ($value === self::MASK) {
+                $count++;
+            }
+        });
+
+        return $count;
+    }
+
+    /**
      * Tracy scrubber using these rules.
      *
      * @return Closure(int|string, mixed, ?string): bool

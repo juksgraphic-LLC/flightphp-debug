@@ -131,8 +131,10 @@ final class RequestReader
     private function describeRoute(Route $route): string
     {
         $alias = $route->alias !== '' ? ' (' . $route->alias . ')' : '';
+        // Flight adds HEAD and OPTIONS to GET routes: noise
+        $methods = array_values(array_diff($route->methods, ['HEAD', 'OPTIONS'])) ?: $route->methods;
 
-        return implode('|', $route->methods) . ' ' . $route->pattern . $alias;
+        return implode('|', $methods) . ' ' . $route->pattern . $alias;
     }
 
     /**

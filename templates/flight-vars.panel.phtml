@@ -4,27 +4,33 @@ declare(strict_types=1);
 
 /**
  * @var array<string, mixed> $vars
+ * @var int $masked
  * @var \Throwable|null $error
  * @var \Closure(mixed): string $e
  * @var \Closure(mixed): string $dump
  */
 ?>
-<h1>Flight variables <small style="font-weight:normal">(sensitive values masked)</small></h1>
+<h1>Flight variables<span class="jg-subtitle">$app->get()</span></h1>
 
 <div class="tracy-inner">
 <div class="tracy-inner-container">
 
 <?php if ($error !== null): ?>
-    <p><b>Flight variables unavailable.</b></p>
-    <p><code><?= $e(get_debug_type($error) . ': ' . $error->getMessage()) ?></code></p>
+    <p class="jg-error"><b>Flight variables unavailable.</b><br><code><?= $e(get_debug_type($error) . ': ' . $error->getMessage()) ?></code></p>
 <?php elseif ($vars === []): ?>
-    <p>No variables set with $app->set().</p>
+    <p class="jg-empty">No variables set with $app->set().</p>
 <?php else: ?>
-    <table>
+    <p class="jg-summary">
+        <span class="jg-badge"><?= count($vars) ?> variables</span>
+        <?php if ($masked > 0): ?>
+            <span class="jg-badge jg-badge--danger"><?= $masked ?> <?= $masked === 1 ? 'value' : 'values' ?> masked</span>
+        <?php endif ?>
+    </p>
+    <table class="jg-kv">
         <tbody>
         <?php foreach ($vars as $key => $value): ?>
             <tr>
-                <th style="white-space:nowrap"><?= $e($key) ?></th>
+                <th><?= $e($key) ?></th>
                 <td><?= $dump($value) ?></td>
             </tr>
         <?php endforeach ?>

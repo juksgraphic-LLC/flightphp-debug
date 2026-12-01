@@ -55,6 +55,10 @@ final class FlightVarsPanel implements IBarPanel
             $error = $e;
         }
 
-        return $this->renderer->render('flight-vars.panel.phtml', ['vars' => $vars, 'error' => $error]);
+        return $this->renderer->render('flight-vars.panel.phtml', [
+            'vars' => $vars,
+            'masked' => Redactor::countMasked($vars),
+            'error' => $error,
+        ]);
     }
 }

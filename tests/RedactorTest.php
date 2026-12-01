@@ -117,6 +117,14 @@ final class RedactorTest extends TestCase
     }
 
     #[Test]
+    public function countsMaskedValues(): void
+    {
+        $safe = $this->redactor->redact(['password' => 'a', 'nested' => ['token' => 'b', 'name' => 'c']]);
+
+        self::assertSame(2, Redactor::countMasked($safe));
+    }
+
+    #[Test]
     public function providesTracyScrubber(): void
     {
         $scrubber = $this->redactor->scrubber();

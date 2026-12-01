@@ -1,8 +1,82 @@
 # juksgraphic/flight-debug
 
-Development-only Tracy panels for FlightPHP + Eloquent.
+Development-only debug tools for FlightPHP + Eloquent + htmx + Alpine.js:
 
-It replaces three `flightphp/tracy-extensions` panels and hardens Tracy itself.
+- the **JG debug bar**: Next.js-style dev tools built with Alpine.js. It replaces Tracy's visible bar;
+- **redacted Tracy panels**, used when Tracy's own bar is switched back on.
+
+Tracy stays underneath for exceptions (BlueScreen) and logs.
+
+## JG debug bar
+
+A black **JG** monogram button sits in a corner. A red pill appears next to it when the request has issues.
+
+| Element | Content |
+|---|---|
+| Menu (click the button) | Issues, route, status · time · memory, queries, htmx requests, request, app, preferences |
+| **Issues** | PHP warnings/notices (file:line, editor link), repeated queries (possible N+1), slow queries, `bdump()` count |
+| **Queries** | Highlighted SQL with redacted values, repeated/slow badges, "only issues" filter, copy button |
+| **htmx** | Partial htmx requests (`hx-get`…): method, path, status, time, queries, issues |
+| **Request** | Summary, headers, GET/POST, files, cookie names, whitelisted server keys (environment hidden) |
+| **App** | `$app->get()` redacted, as collapsible trees |
+| **Preferences** | Corner, theme (site/light/dark), Tracy bar on/off, hide for the session, reset |
+
+**Shortcuts:** `Alt+Shift+D` opens the menu (and brings back a hidden bar), `Esc` closes, `←` `→` switch tabs.
+
+### How it works
+
+```text
+Response::send()
+  └─ body callback (before APM flushes the query log)
+       ├─ QueryLogReader::capture()
+       └─ DebugBar::handle()
+            ├─ Eligibility::refusal()            9 rules, see below
+            ├─ eligible   → SnapshotBuilder → bar.phtml → BarInjector (before last </body>)
+            └─ htmx fragment → "X-JG-Debug" summary header (JSON, redacted)
+```
+
+- **One snapshot per request.** It is built from existing sources only (query log, Flight request/response, Tracy
+  warnings). It is redacted once, then embedded as JSON escaped so it cannot close its `<script>` tag.
+- **Alpine.js:** the page's own Alpine instance is used, with no second copy. The component registers on
+  `alpine:init`, or immediately if Alpine is already there. Preferences use `@alpinejs/persist` when present.
+  Without Alpine, the button stays visible but inert.
+- **Assets inline**, with the CSP nonce from `$app->get('csp_nonce')`. There is no browser-cache issue.
+- **htmx:**
+  - `hx-boost` navigations are full pages, so the bar is injected again with the new page's data.
+    The open panel survives through `sessionStorage`.
+  - Partial requests never receive the bar. Their summary header feeds the **htmx** tab through an Alpine store
+    that survives body swaps.
+  - `#jg-debug` carries **no Alpine binding**. The component lives on `.jg-root`, which has no id. After a swap,
+    htmx "settles" elements that keep the same id and resets their `class` and `style`. That used to wipe the
+    theme class (the bar fell back to light) and `x-show` styles. Keep state classes off `#jg-debug`.
+- **Never breaks a page:** any failure leaves the body untouched. A failing source is listed as "Unavailable" in the
+  panel footer.
+
+### Injection rules
+
+The bar is only added to responses that are:
+
+- not `HEAD`;
+- not a partial htmx request (`HX-Request` without `HX-Boosted`);
+- not `X-Requested-With: XMLHttpRequest`;
+- not `204` or `3xx`;
+- `text/html`, or without a `Content-Type` header;
+- not an attachment;
+- not compressed;
+- not already injected;
+- containing a `</body>` tag.
+
+JSON, downloads and fragments are returned byte for byte.
+
+### Tracy's own bar
+
+Hidden by default. The **Tracy bar** preference sets a `jg_debug_tracy` cookie and reloads the page.
+`DebugServiceProvider::beforeEnable()` reads it before `Debugger::enable()`.
+Use it for Tracy-only features such as inspecting `bdump()` output.
+
+## Redacted Tracy panels
+
+They replace three `flightphp/tracy-extensions` panels and harden Tracy itself.
 
 | Panel | Replaces | Why |
 |---|---|---|
@@ -46,17 +120,49 @@ Shows `$app->get()`, redacted recursively. For example, `config.database.passwor
 "require-dev": { "juksgraphic/flight-debug": "@dev" }
 ```
 
-`app/config/services/debugger.php`, after `Debugger::enable()`:
+`app/config/services/debugger.php`, in two places:
 
 ```php
+// 1. BEFORE Debugger::enable(): Tracy serves its assets inside enable()
+if (ENVIRONMENT === 'development' && class_exists(DebugServiceProvider::class)) {
+    DebugServiceProvider::beforeEnable(); // Tracy theme + htmx fix, Tracy bar hidden unless cookie
+}
+
+Debugger::enable(/* ... */);
+
+// 2. AFTER Debugger::enable()
 if (Debugger::$productionMode === false && class_exists(DebugServiceProvider::class)) {
-    (new DebugServiceProvider(new DebugConfig(slowQueryMs: 100.0)))
+    (new DebugServiceProvider(new DebugConfig(slowQueryMs: 100.0, basePath: PROJECT_ROOT)))
         ->register($app, $app->capsule()->getConnection());
 }
 ```
 
 The package is a dev dependency. `composer install --no-dev` does not install
 it, and the `class_exists()` guard keeps production booting normally.
+
+## Theme
+
+`assets/tracy-theme.css` restyles Tracy with the starter kit look. It is appended to Tracy's assets through
+`Debugger::$customCssFiles`.
+
+- Colors come from the kit tokens, with fallbacks: `var(--color-primary, #63921e)`, `--color-surface`, `--color-outline`…
+  On a page without the kit CSS, the bar keeps readable default colors.
+- Dark mode follows the kit toggle (the `dark` class on `<html>`), not the OS preference.
+- Package panels use `jg-*` classes only. Templates contain no inline `style`.
+- Tracy's native panels (timing, Response, dumps) inherit fonts and colors only. Their internal structure is untouched.
+
+## htmx compatibility
+
+Tracy mounts its bar inside `<body>`, and `hx-boost` replaces the content of `<body>`.
+Without a fix, the bar disappears after a boosted navigation, and the next AJAX bar crashes with
+`Cannot read properties of null (reading 'Tracy')`.
+
+`assets/tracy-htmx.js` (registered through `Debugger::$customJsFiles`) mounts Tracy's layer and its AJAX
+script loader under `<html>`, outside any swap target. The bar stays in place, and each boosted page
+appears as an AJAX row with its own panels.
+
+**Cache:** Tracy bundles this CSS and JS into its JS asset, which browsers cache for 10 days (keyed by Tracy's version).
+After editing the theme, hard-refresh, or keep "Disable cache" on in DevTools.
 
 ## Configuration
 
@@ -68,6 +174,9 @@ it, and the `class_exists()` guard keeps production booting normally.
 | `databasePanelId` | tracy-extensions id | Tracy slot for the SQL panel |
 | `requestPanelId` | tracy-extensions id | Tracy slot for the Request panel |
 | `flightPanelId` | tracy-extensions id | Tracy slot for the Flight panel |
+| `injectBar` | `true` | Inject the JG debug bar |
+| `basePath` | `null` | Prefix stripped from file paths in Issues (`PROJECT_ROOT` in the kit) |
+| `cspNonceKey` | `csp_nonce` | Flight variable holding the CSP nonce for inline assets |
 
 A key is masked when its whole name, or one of its `_` / `-` segments, matches a sensitive key.
 For example, `password_hash`, `remember_token`, `JWT_SECRET` and `X-Api-Key` are masked.
@@ -91,6 +200,7 @@ shutdown ─▶ Tracy renders the bar ─▶ DatabasePanel = snapshot + later qu
 | `Http\ServerFilter` | `$_SERVER` whitelist, environment keys dropped |
 | `Tracy\TemplateRenderer` | Renders `templates/*.phtml` (escaper + Tracy dumper) |
 | `Tracy\RequestPanel` / `Tracy\FlightVarsPanel` | `IBarPanel`, no logic |
+| `Database\SqlHighlighter` | Escaped SQL with keywords, strings, numbers and masked values highlighted |
 | `Database\QueryLogReader` | Reads and snapshots Eloquent's log |
 | `Database\PlaceholderMapper` | Finds the column behind each `?` |
 | `Database\QueryFormatter` | Inlines redacted values into SQL |
