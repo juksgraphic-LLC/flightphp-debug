@@ -1,0 +1,20 @@
+{
+    "name": "juksgraphic/flight-debug",
+    "description": "Tracy debug panels for FlightPHP and Eloquent (development only).",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "flightphp/core": "^3.18",
+        "illuminate/database": "^12.0",
+        "tracy/tracy": "^2.12"
+    },
+    "suggest": {
+        "flightphp/tracy-extensions": "Flight panels; its empty Database tab is replaced by this package"
+    },
+    "autoload": {
+        "psr-4": {
+            "Juksgraphic\\FlightDebug\\": "src/"
+        }
+    }
+}

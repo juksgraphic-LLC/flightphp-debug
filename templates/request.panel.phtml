@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var array<string, array<array-key, mixed>> $sections
+ * @var \Throwable|null $error
+ * @var \Closure(mixed): string $e
+ * @var \Closure(mixed): string $dump
+ */
+?>
+<h1>Request <small style="font-weight:normal">(sensitive values masked, environment hidden)</small></h1>
+
+<div class="tracy-inner">
+<div class="tracy-inner-container">
+
+<?php if ($error !== null): ?>
+    <p><b>Request data unavailable.</b></p>
+    <p><code><?= $e(get_debug_type($error) . ': ' . $error->getMessage()) ?></code></p>
+<?php endif ?>
+
+<?php foreach ($sections as $title => $rows): ?>
+    <h2><?= $e($title) ?></h2>
+    <?php if ($rows === []): ?>
+        <p><i>empty</i></p>
+    <?php else: ?>
+        <table>
+            <tbody>
+            <?php foreach ($rows as $key => $value): ?>
+                <tr>
+                    <th style="white-space:nowrap"><?= $e($key) ?></th>
+                    <td><?= $dump($value) ?></td>
+                </tr>
+            <?php endforeach ?>
+            </tbody>
+        </table>
+    <?php endif ?>
+<?php endforeach ?>
+
+</div>
+</div>

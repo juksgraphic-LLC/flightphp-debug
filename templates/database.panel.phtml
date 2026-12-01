@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var \Juksgraphic\FlightDebug\Database\QueryReport|null $report
+ * @var \Juksgraphic\FlightDebug\Database\QueryFormatter $formatter
+ * @var \Throwable|null $error
+ * @var \Closure(mixed): string $e
+ */
+?>
+<h1>Eloquent queries</h1>
+
+<div class="tracy-inner">
+<div class="tracy-inner-container">
+
+<?php if ($error !== null): ?>
+    <p><b>Query source unavailable.</b></p>
+    <p><code><?= $e(get_debug_type($error) . ': ' . $error->getMessage()) ?></code></p>
+
+<?php elseif ($report->count() === 0): ?>
+    <p>No queries were executed during this request.</p>
+
+<?php else: ?>
+    <p>
+        <b><?= $report->count() ?></b> <?= $report->count() === 1 ? 'query' : 'queries' ?>
+        in <b><?= $e(number_format($report->totalMs, 2)) ?> ms</b>
+        <?php if ($report->repetitions !== []): ?>
+            · <span style="background:#ffe7a3;padding:0 4px"><?= $report->extraExecutions() ?> repeated (possible N+1)</span>
+        <?php endif ?>
+        <?php if ($report->slow !== []): ?>
+            · <span style="background:#ffcdd2;padding:0 4px"><?= count($report->slow) ?> slow</span>
+        <?php endif ?>
+    </p>
+
+    <table class="tracy-sortable">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Time ms</th>
+                <th>SQL</th>
+            </tr>
+        </thead>
+        <tbody>
+        <?php foreach ($report->records as $index => $record): ?>
+            <?php
+            $repeats = $report->repetitionsOf($index);
+            $background = match (true) {
+                $report->isSlow($index) => '#ffcdd2',
+                $repeats > 1 => '#fff3cd',
+                default => null,
+            };
+            ?>
+            <tr<?= $background !== null ? ' style="background:' . $background . '"' : '' ?>>
+                <td><?= $index + 1 ?></td>
+                <td style="text-align:right;white-space:nowrap"><?= $e(number_format($record->timeMs, 2)) ?></td>
+                <td>
+                    <code style="white-space:pre-wrap;word-break:break-word"><?= $e($formatter->format($record)) ?></code>
+                    <?php if ($repeats > 1): ?>
+                        <br><small>Same SQL executed <?= $repeats ?>×</small>
+                    <?php endif ?>
+                </td>
+            </tr>
+        <?php endforeach ?>
+        </tbody>
+    </table>
+<?php endif ?>
+
+</div>
+</div>
