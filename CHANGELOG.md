@@ -2,6 +2,11 @@
 
 All notable changes to `flightphp-debug` will be documented in this file.
 
+## v0.1.3 - 2026-12-01
+
+- Tracy's bar no longer loads a stale cached bundle (old theme, missing htmx fix, bar vanishing on hx-boost):
+  `AssetCacheBuster` adds a hash of the custom CSS/JS files to Tracy's asset URL.
+
 ## v0.1.2 - 2026-12-01
 
 - Fatal errors (out of memory, parse errors) show the kit exception page instead of Tracy's BlueScreen
