@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Juksgraphic\FlightDebug;
 
+use Closure;
 use flight\Engine;
 use Illuminate\Database\Connection;
 use Juksgraphic\FlightDebug\Bar\BarInjector;
@@ -134,7 +135,8 @@ final class DebugServiceProvider
      *
      * No bar, no panels, no exception screen. Exception files
      * use the kit page, URL secrets are masked, and Flight's
-     * uncaught exceptions are logged through Tracy.
+     * uncaught exceptions are logged through Tracy, then
+     * shown with DebugConfig::$errorPage when set.
      *
      * @param Engine $app Flight application
      * @return void
@@ -176,22 +178,65 @@ final class DebugServiceProvider
      *
      * With flight.handle_errors on, Flight catches route exceptions
      * and only calls error_log(): they never reached app/log.
-     * The default 500 response and "flight.error" event are kept.
+     * The "flight.error" event is kept. The response is the
+     * custom error page, or Flight's default 500 page.
      *
      * @param Engine $app Flight application
      * @return void
      */
     private function logFlightErrors(Engine $app): void
     {
-        $app->map('error', static function (Throwable $exception) use ($app): void {
+        $errorPage = $this->config->errorPage;
+
+        $app->map('error', static function (Throwable $exception) use ($app, $errorPage): void {
             try {
                 Debugger::log($exception, ILogger::EXCEPTION);
             } catch (Throwable) {
                 // Logging must never hide the original error
             }
 
-            $app->_error($exception);
+            $html = $errorPage !== null ? self::renderErrorPage($errorPage, $exception) : null;
+            if ($html === null) {
+                $app->_error($exception);
+
+                return;
+            }
+
+            $app->triggerEvent('flight.error', $exception);
+            $app->response()->cache(0)->clearBody()->status(500)->write($html)->send();
         });
+    }
+
+    /**
+     * Custom error page HTML, or null.
+     *
+     * Stray output is dropped; a failing page
+     * is logged, never shown.
+     *
+     * @param Closure(Throwable): string $errorPage Page renderer
+     * @param Throwable                  $exception Handled exception
+     * @return string|null
+     */
+    private static function renderErrorPage(Closure $errorPage, Throwable $exception): ?string
+    {
+        $level = ob_get_level();
+        ob_start();
+
+        try {
+            return $errorPage($exception);
+        } catch (Throwable $failure) {
+            try {
+                Debugger::log($failure, ILogger::EXCEPTION);
+            } catch (Throwable) {
+                // Fall back to Flight's page anyway
+            }
+
+            return null;
+        } finally {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        }
     }
 
     /**

@@ -135,7 +135,8 @@ Limits:
 - Plain AJAX requests (`X-Requested-With`, no `HX-Request`) keep Tracy's behavior: they may expect JSON.
 - Exception **messages** are shown as is: a message built with a secret (for example a SQL error with values) is not
   redacted, in this page or in Tracy.
-- In production (`protectLogs()`), only the log file uses the kit page. Visitors still get Flight's generic 500 page.
+- In production (`protectLogs()`), only the log file uses the kit page. Visitors get Flight's generic 500 page, or
+  your own page with `errorPage` (see below).
 
 ## Redacted Tracy panels
 
@@ -209,11 +210,21 @@ if (class_exists(DebugServiceProvider::class)) {
 | | Development (`register()`) | Production (`protectLogs()`) |
 |---|---|---|
 | JG debug bar, redacted Tracy panels, Tracy theme | ✅ | — |
-| Kit exception page **on screen** | ✅ | — (Flight's generic 500 page) |
+| Kit exception page **on screen** | ✅ | — (Flight's generic 500 page, or `errorPage`) |
 | Kit exception page **in `app/log`** + Tracy's file | ✅ | ✅ |
 | URL secrets masked in Tracy files and `exception.log` | ✅ | ✅ |
 | BlueScreen scrubber | ✅ | ✅ |
 | Flight-handled exceptions logged through Tracy | (Tracy handles them) | ✅ (`Flight::map('error')`, default 500 response and `flight.error` event kept) |
+
+### Custom 500 page (production)
+
+```php
+new DebugConfig(errorPage: static fn (Throwable $e): string => (string) file_get_contents(__DIR__ . '/500.html'));
+```
+
+After logging, the package sends that HTML with a 500 status (no cache) and still triggers `flight.error`. Echoed
+output is dropped. If the closure throws, the failure is logged and Flight's generic page is sent instead. Do not
+show `$e` to visitors. For fatal errors, also point Tracy's own setting `Debugger::$errorTemplate` to a PHP file.
 
 Before `protectLogs()`, exceptions caught by Flight in production (`flight.handle_errors = true`) only went to
 `error_log()`. They never reached `app/log`.
@@ -287,6 +298,7 @@ vanished on hx-boost until a hard refresh). `AssetCacheBuster`, registered by `b
 | `basePath` | `null` | Prefix stripped from file paths in Issues (`PROJECT_ROOT` in the kit) |
 | `cspNonceKey` | `csp_nonce` | Flight variable holding the CSP nonce for inline assets |
 | `exceptionPage` | `true` | Kit exception page on screen and in log files |
+| `errorPage` | `null` | Production only: `Closure(Throwable): string` returning your 500 page HTML. Never shown in development |
 
 A key is masked when its whole name, or one of its `_` / `-` segments, matches a sensitive key.
 For example, `password_hash`, `remember_token`, `JWT_SECRET` and `X-Api-Key` are masked.

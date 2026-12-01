@@ -284,7 +284,7 @@ c.push(image('flow-exception.png', 5.6));
 c.push(caption('Figure 4. Exception handling and logging'));
 c.push(P('**Development.** `ExceptionScreen` logs the exception through `Debugger::log()`, which reaches `ExceptionLogger`, then renders the kit screen with links to both log files. htmx requests get the same page with an `X-JG-Exception` header; `bar.js` shows it in a full-screen overlay instead of swapping it. CLI and plain AJAX requests fall back to Tracy\'s own handling.'));
 c.push(P('**Fatal errors.** PHP never passes them to exception handlers, and Tracy renders them from its shutdown function. `FatalErrorCatcher` is registered by `beforeEnable()`, before `Debugger::enable()`, so its shutdown function runs first: it turns the error into an `ErrorException`, hands it to `ExceptionScreen`, then calls `error_clear_last()` so Tracy skips it.'));
-c.push(P('**Production.** Flight keeps handling errors (`flight.handle_errors`). The mapped `error` method logs through Tracy, then calls Flight\'s `_error()`, which sends a generic 500 page with no details.'));
+c.push(P('**Production.** Flight keeps handling errors (`flight.handle_errors`). The mapped `error` method logs through Tracy, then sends the `errorPage` HTML (500, no cache, `flight.error` kept) or, without it or if it fails, calls Flight\'s `_error()`, which sends a generic 500 page with no details.'));
 c.push(P('In both modes `ExceptionLogger` first writes Tracy\'s BlueScreen under a `--tracy.html` name (scrubbed), then the kit page under Tracy\'s original name, so `exception.log` links to the kit page.'));
 c.push(H2('6.4 Reading logs'));
 newList();
@@ -333,6 +333,7 @@ c.push(table(['Option', 'Default', 'Effect'], [
   ['basePath', 'null', 'Project root, stripped from paths shown to users.'],
   ['cspNonceKey', '\'csp_nonce\'', 'Flight variable holding the CSP nonce for inline assets.'],
   ['exceptionPage', 'true', 'Kit exception page, logger and screen.'],
+  ['errorPage', 'null', 'Production 500 page HTML for Flight-handled exceptions.'],
 ], [3300, 1900, 3826]));
 
 // 10

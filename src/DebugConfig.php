@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Juksgraphic\FlightDebug;
 
+use Closure;
+
 /**
  * Debug package options.
  */
@@ -38,6 +40,7 @@ final readonly class DebugConfig
      * @param string|null $basePath        Prefix stripped from file paths
      * @param string   $cspNonceKey        Flight var holding the CSP nonce
      * @param bool     $exceptionPage      Kit page on screen and in logs
+     * @param (Closure(\Throwable): string)|null $errorPage Production 500 page HTML
      */
     public function __construct(
         public float $slowQueryMs = 100.0,
@@ -50,6 +53,7 @@ final readonly class DebugConfig
         public ?string $basePath = null,
         public string $cspNonceKey = 'csp_nonce',
         public bool $exceptionPage = true,
+        public ?Closure $errorPage = null,
     ) {
     }
 
