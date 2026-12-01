@@ -2,6 +2,11 @@
 
 All notable changes to `flightphp-debug` will be documented in this file.
 
+## v0.1.4 - 2026-12-01
+
+- `DebugConfig(errorPage: ...)`: production 500 page for Flight-handled exceptions, sent after logging.
+  A failing page is logged and falls back to Flight's generic page.
+
 ## v0.1.3 - 2026-12-01
 
 - Tracy's bar no longer loads a stale cached bundle (old theme, missing htmx fix, bar vanishing on hx-boost):
