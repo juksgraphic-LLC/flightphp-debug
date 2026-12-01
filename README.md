@@ -169,7 +169,7 @@ Shows `$app->get()`, redacted recursively. For example, `config.database.passwor
 
 ## Requirements
 
-PHP 8.4+, `flightphp/core` ^3.18, `illuminate/database` ^12 and `tracy/tracy` ^2.12.
+PHP 8.4+, `flightphp/core` ^3.18.1, `illuminate/database` ^12 and `tracy/tracy` ^2.12.
 
 ## Installation
 
