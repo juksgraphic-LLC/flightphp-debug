@@ -7,8 +7,8 @@
 | so the bar stays readable on pages without the kit CSS.
 | Dark mode follows the kit toggle: the "dark" class on <html>.
 |
-| Tracy caches this bundle in the browser for 10 days (keyed by Tracy's
-| version): hard-refresh after editing this file.
+| Tracy caches this bundle in the browser for 10 days. AssetCacheBuster adds
+| a hash of this file to the bundle URL: edits are picked up on next load.
 */
 
 /*

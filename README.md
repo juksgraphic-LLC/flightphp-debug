@@ -267,8 +267,11 @@ Without a fix, the bar disappears after a boosted navigation, and the next AJAX 
 script loader under `<html>`, outside any swap target. The bar stays in place, and each boosted page
 appears as an AJAX row with its own panels.
 
-**Cache:** Tracy bundles this CSS and JS into its JS asset, which browsers cache for 10 days (keyed by Tracy's version).
-After editing the theme, hard-refresh, or keep "Disable cache" on in DevTools.
+**Cache:** Tracy bundles this CSS and JS into its JS asset, which browsers cache for 10 days. Tracy keys that URL on
+its own version and the page URL only, so an edited theme or htmx fix used to stay stale (old styles, and the bar
+vanished on hx-boost until a hard refresh). `AssetCacheBuster`, registered by `beforeEnable()`, adds
+`_jg_assets={hash of the custom files}` to the URL: any edit gives a new URL. It appends the parameter to
+`REQUEST_URI` at shutdown, just before Tracy renders its bar, because Tracy builds the URL from it.
 
 ## Configuration
 

@@ -25,6 +25,7 @@ use Juksgraphic\FlightDebug\Exception\FatalErrorCatcher;
 use Juksgraphic\FlightDebug\Exception\RequestScrubber;
 use Juksgraphic\FlightDebug\Http\RequestReader;
 use Juksgraphic\FlightDebug\Http\ServerFilter;
+use Juksgraphic\FlightDebug\Tracy\AssetCacheBuster;
 use Juksgraphic\FlightDebug\Tracy\DatabasePanel;
 use Juksgraphic\FlightDebug\Tracy\FlightVarsPanel;
 use Juksgraphic\FlightDebug\Tracy\RequestPanel;
@@ -58,14 +59,15 @@ final class DebugServiceProvider
      *
      * Hides Tracy's bar unless the bar's
      * "Tracy bar" preference cookie is on.
-     * Fatal errors need a shutdown function
-     * registered before Tracy's own.
+     * Fatal errors and asset versioning need
+     * shutdown functions registered before Tracy's.
      *
      * @return void
      */
     public static function beforeEnable(): void
     {
         FatalErrorCatcher::register();
+        AssetCacheBuster::register();
         self::registerAssets();
         Debugger::$showBar = ($_COOKIE[DebugConfig::NATIVE_BAR_COOKIE] ?? '') === '1';
     }
