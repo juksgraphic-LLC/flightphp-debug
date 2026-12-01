@@ -11,3 +11,4 @@
 /phpstan.neon.dist export-ignore
 /tests export-ignore
 /docs export-ignore
+/ARCHITECTURE.docx export-ignore

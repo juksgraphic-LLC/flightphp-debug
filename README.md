@@ -338,6 +338,10 @@ composer require juksgraphic/flightphp-debug:@dev
 
 Revert with `composer config --unset repositories.flightphp-debug` and `composer require juksgraphic/flightphp-debug:^0.1`.
 
+## Architecture
+
+Modules, class dependencies and runtime flows are documented in [ARCHITECTURE.docx](ARCHITECTURE.docx).
+
 ## Changelog
 
 See [CHANGELOG](CHANGELOG.md).
